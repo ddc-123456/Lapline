@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lapline</string>
+    <string name="notification_channel_name">跑步记录中</string>
+
+    <!-- 通用 -->
+    <string name="pill_target_run">目标跑</string>
+    <string name="pill_gps_searching">GPS 搜索中</string>
+    <string name="pill_gps_ok">GPS 强</string>
+    <string name="pill_gps_weak">GPS 弱</string>
+    <string name="pill_gps_lost">GPS 丢失</string>
+    <string name="pill_gps_ready">GPS 就绪</string>
+    <string name="pill_gps_disabled">GPS 未开启</string>
+    <string name="pill_gps_no_permission">未授权定位</string>
+    <string name="pill_local_saved">本机保存</string>
+    <string name="tab_setup">目标跑</string>
+    <string name="tab_history">记录</string>
+    <string name="unit_km">公里</string>
+    <string name="unit_km_upper">KM</string>
+    <string name="unit_min">分钟</string>
+    <string name="unit_spm">步/分</string>
+
+    <!-- 目标设置 -->
+    <string name="setup_kicker">TODAY · 今天的目标</string>
+    <string name="setup_title">今天跑多少？</string>
+    <string name="setup_tab_distance">距离</string>
+    <string name="setup_tab_duration">时长</string>
+    <string name="setup_start">开始跑步</string>
+    <string name="setup_perm_hint">开跑后需要定位权限来记录轨迹</string>
+    <string name="setup_perm_denied">需要定位权限才能记录轨迹，去设置</string>
+    <string name="setup_step_minus">−</string>
+    <string name="setup_step_plus">+</string>
+
+    <!-- 跑步中 -->
+    <string name="running_goal_distance">今天的距离目标 %1$s 公里</string>
+    <string name="running_goal_duration">今天的时长目标 %1$s 分钟</string>
+    <string name="running_remain_distance">还差 %1$s 公里 达成目标</string>
+    <string name="running_remain_duration">还差 %1$s 分钟 达成目标</string>
+    <string name="running_goal_done">目标已完成 · 继续跑也会记录</string>
+    <string name="running_exceeded_distance">已超过目标 %1$s 公里</string>
+    <string name="running_exceeded_duration">已超过目标 %1$s 分钟</string>
+    <string name="running_paused">已暂停</string>
+    <string name="running_wait_gps">正在等待 GPS 信号…</string>
+    <string name="running_elapsed_prefix">已用时 %1$s</string>
+    <string name="running_label_total_time">总时长</string>
+    <string name="running_label_pace">实时配速</string>
+    <string name="running_label_cadence">步频</string>
+    <string name="running_pause">暂停</string>
+    <string name="running_resume">继续</string>
+    <string name="running_end">结束</string>
+    <string name="running_end_confirm_title">确定结束本次跑步？</string>
+    <string name="running_end_confirm_yes">结束并保存</string>
+    <string name="running_end_confirm_no">继续跑</string>
+    <string name="running_goal_pct">%1$d%%</string>
+    <string name="running_goal_100">100%</string>
+
+    <!-- 记录详情 -->
+    <string name="detail_back">‹ 返回</string>
+    <string name="detail_outdoor_goal">户外跑步 · 目标 %1$s</string>
+    <string name="detail_goal_done">目标已达成</string>
+    <string name="detail_goal_failed">未达成目标</string>
+    <string name="detail_total_duration">总时长</string>
+    <string name="detail_avg_pace">平均配速</string>
+    <string name="detail_avg_cadence">平均步频</string>
+    <string name="detail_split_count">分段</string>
+    <string name="detail_split_title">每公里分段</string>
+    <string name="detail_split_pace">配速</string>
+    <string name="detail_track_too_short">轨迹太短，无法显示</string>
+    <string name="detail_location_unknown">本次轨迹</string>
+    <string name="detail_km_row">%1$s km</string>
+
+    <!-- 历史 -->
+    <string name="history_title">跑步记录</string>
+    <string name="history_heading">我的跑步</string>
+    <string name="history_subtitle">共 %1$d 次 · 全部存在本机</string>
+    <string name="history_month_km">本月公里</string>
+    <string name="history_empty_title">还没有跑步记录</string>
+    <string name="history_empty_desc">完成一次目标跑，记录会保存在这里</string>
+    <string name="history_empty_action">去设定目标</string>
+    <string name="history_delete_confirm">删除这条记录？</string>
+    <string name="history_badge_done">目标达成</string>
+    <string name="history_meta_duration">时长</string>
+    <string name="history_meta_pace">配速</string>
+</resources>

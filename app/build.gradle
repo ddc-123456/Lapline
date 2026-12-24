@@ -1,0 +1,52 @@
+plugins {
+    id 'com.android.application'
+}
+
+def localProps = new Properties()
+def localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.exists()) {
+    localPropsFile.withInputStream { localProps.load(it) }
+}
+def tencentMapKey = localProps.getProperty('TENCENT_MAP_KEY', '')
+
+android {
+    namespace 'com.lapline.run'
+    compileSdk 37
+
+    defaultConfig {
+        applicationId 'com.lapline.run'
+        minSdk 26
+        targetSdk 37
+        versionCode 1
+        versionName '0.1.0'
+        manifestPlaceholders = [TENCENT_MAP_KEY: tencentMapKey]
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    buildFeatures {
+        viewBinding true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.8.0'
+    implementation 'com.google.android.material:material:1.14.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.2'
+    implementation 'androidx.fragment:fragment:1.9.2'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel:2.11.1'
+    implementation 'androidx.lifecycle:lifecycle-livedata:2.11.1'
+    implementation 'androidx.room:room-runtime:2.8.5'
+    annotationProcessor 'androidx.room:room-compiler:2.8.5'
+
+    testImplementation 'junit:junit:4.13.2'
+}

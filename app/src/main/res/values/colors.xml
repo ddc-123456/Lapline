@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ink">#FF0E2A2E</color>
+    <color name="ink_muted">#FF5D7C80</color>
+    <color name="teal">#FF0FA99A</color>
+    <color name="teal_deep">#FF0B7F74</color>
+    <color name="teal_soft">#FF9AD8D0</color>
+    <color name="surface">#E6FFFFFF</color>
+    <color name="surface_weak">#B8FFFFFF</color>
+    <color name="surface_stroke">#BFFFFFFF</color>
+    <color name="bg_top">#FFCFE6E2</color>
+    <color name="bg_mid">#FFE4F0ED</color>
+    <color name="bg_bottom">#FFF1F7F5</color>
+    <color name="bg_flat">#FFE9F2F0</color>
+    <color name="map_water">#FFBEE1DC</color>
+    <color name="map_park">#FFCBE3C4</color>
+    <color name="map_road">#FFFFFFFF</color>
+    <color name="scrim_06">#100E2A2E</color>
+    <color name="scrim">#66000000</color>
+    <color name="danger">#FFE8552E</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="on_primary">#FFFFFFFF</color>
+    <color name="primary">#FF0E2A2E</color>
+    <color name="primary_dark">#FF0E2A2E</color>
+</resources>

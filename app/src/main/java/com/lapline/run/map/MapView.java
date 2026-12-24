@@ -1,0 +1,17 @@
+package com.lapline.run.map;
+
+import java.util.List;
+
+/**
+ * Map abstraction. Implementations may draw a lightweight grid (no SDK) or wrap
+ * a real map SDK. Callers only depend on this interface.
+ */
+public interface MapView {
+    void setTrack(List<LatLng> points);
+
+    void updatePosition(LatLng head, float accuracy, float heading);
+
+    void setFollow(boolean enabled);
+
+    void fitTrack();
+}

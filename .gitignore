@@ -1,0 +1,20 @@
+*.iml
+.gradle/
+.idea/
+local.properties
+local.properties.*
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# oil-ui 设计过程文件（本地，不入库）
+.oil-ui/
+
+# 参考素材（Keep APK，大文件不入库）
+素材/
