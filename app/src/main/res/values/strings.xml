@@ -82,6 +82,9 @@
     <string name="history_meta_duration">时长</string>
     <string name="history_meta_pace">配速</string>
     <!-- 设置 -->
+    <string name="settings_announce_interval_title">播报间隔</string>
+    <string name="settings_announce_interval_1km">每公里</string>
+    <string name="settings_announce_interval_500m">每半公里</string>
     <string name="tab_settings">设置</string>
     <string name="settings_title">设置</string>
     <string name="settings_subtitle">地图、播报与权限，都在这里</string>

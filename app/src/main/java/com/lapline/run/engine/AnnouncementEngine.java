@@ -8,15 +8,17 @@ public final class AnnouncementEngine {
     public static final double NEAR_END_DISTANCE_M = 500;
     public static final long NEAR_END_DURATION_MS = 5 * 60 * 1000L;
 
-    private int announcedKm;
+    private int announcedSteps;
     private boolean halfAnnounced;
     private boolean nearEndAnnounced;
     private boolean goalDoneAnnounced;
     private boolean gpsLost;
+    private double intervalM = 1000.0;
     private GpsState lastGpsState;
 
     public void reset() {
-        announcedKm = 0;
+        announcedSteps = 0;
+        intervalM = 1000.0;
         halfAnnounced = false;
         nearEndAnnounced = false;
         goalDoneAnnounced = false;
@@ -25,6 +27,7 @@ public final class AnnouncementEngine {
     }
 
     public Announcement onStart(RunConfig config) {
+        intervalM = config.announceIntervalM;
         // A target that already starts at or below the near-end threshold has no
         // "crossing" moment; never announce it right after the start.
         if (config.targetType == TargetType.DISTANCE) {
@@ -74,10 +77,11 @@ public final class AnnouncementEngine {
         }
         lastGpsState = s.gpsState;
 
-        int km = (int) Math.floor(s.distanceM / RunConstants.KM_SPLIT_M);
-        while (announcedKm < km) {
-            announcedKm++;
-            String text = "已经跑了 " + announcedKm + " 公里，当前配速 "
+        int steps = (int) Math.floor(s.distanceM / intervalM);
+        while (announcedSteps < steps) {
+            announcedSteps++;
+            double announcedM = announcedSteps * intervalM;
+            String text = "已经跑了 " + Formatters.distanceSpoken(announcedM) + "，当前配速 "
                     + Formatters.paceSpoken(s.currentPaceSecPerKm);
             if (s.goalType == TargetType.DISTANCE) {
                 text += "，距离目标还剩 " + Formatters.distanceSpoken(Math.max(0, s.remaining));

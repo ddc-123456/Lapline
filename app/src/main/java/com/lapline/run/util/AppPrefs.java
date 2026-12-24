@@ -44,6 +44,14 @@ public final class AppPrefs {
         sp(c).edit().putBoolean("keep_screen_on", v).apply();
     }
 
+    public static double announceIntervalM(Context c) {
+        return "500".equals(sp(c).getString("announce_interval", "1000")) ? 500.0 : 1000.0;
+    }
+
+    public static void setAnnounceIntervalM(Context c, double meters) {
+        sp(c).edit().putString("announce_interval", meters <= 750 ? "500" : "1000").apply();
+    }
+
     public static String transitionStyle(Context c) {
         return sp(c).getString("transition_style", TRANSITION_SLIDE);
     }

@@ -73,6 +73,12 @@ public class SettingsFragment extends Fragment {
             else AppPrefs.setTransitionStyle(requireContext(), AppPrefs.TRANSITION_SLIDE);
         });
 
+        binding.rgAnnounceInterval.check(AppPrefs.announceIntervalM(requireContext()) <= 750
+                ? R.id.rb_interval_500m : R.id.rb_interval_1km);
+        binding.rgAnnounceInterval.setOnCheckedChangeListener((group, checkedId) ->
+                AppPrefs.setAnnounceIntervalM(requireContext(),
+                        checkedId == R.id.rb_interval_500m ? 500.0 : 1000.0));
+
         binding.rowTestVoice.setOnClickListener(v -> testVoice());
         binding.rowLocationPerm.setOnClickListener(v -> openAppSettings());
         binding.rowNotificationPerm.setOnClickListener(v -> {
