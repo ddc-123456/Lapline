@@ -22,8 +22,13 @@ import com.lapline.run.util.AppPrefs;
 import com.lapline.run.util.UiTransitions;
 
 public class MainActivity extends AppCompatActivity {
+    private static final int TAB_SETUP = 0;
+    private static final int TAB_HISTORY = 1;
+    private static final int TAB_SETTINGS = 2;
+    private static final int TAB_NONE = -1;
 
     private ActivityMainBinding binding;
+    private int currentTab = TAB_SETUP;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -40,12 +45,13 @@ public class MainActivity extends AppCompatActivity {
             if (RunController.get().isRunning()) {
                 showRunning();
             } else {
-                showSetup();
+                showSetup(false);
             }
         } else {
             Fragment current = getSupportFragmentManager().findFragmentById(R.id.container);
+            currentTab = tabOf(current);
             if (current instanceof RunningFragment && !RunController.get().isRunning()) {
-                showSetup();
+                showSetup(false);
             } else {
                 restoreNavForCurrentFragment();
             }
@@ -60,33 +66,46 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void showSetup() {
-        replace(new SetupFragment(), "setup");
-        setNav(true, 0);
+        showSetup(true);
+    }
+
+    private void showSetup(boolean fromTab) {
+        boolean forward = fromTab && TAB_SETUP > currentTab;
+        replace(new SetupFragment(), "setup", forward);
+        currentTab = TAB_SETUP;
+        setNav(true, TAB_SETUP);
     }
 
     public void showHistory() {
-        replace(new HistoryFragment(), "history");
-        setNav(true, 1);
+        boolean forward = TAB_HISTORY > currentTab;
+        replace(new HistoryFragment(), "history", forward);
+        currentTab = TAB_HISTORY;
+        setNav(true, TAB_HISTORY);
     }
 
     public void showSettings() {
-        replace(new SettingsFragment(), "settings");
-        setNav(true, 2);
+        boolean forward = TAB_SETTINGS > currentTab;
+        replace(new SettingsFragment(), "settings", forward);
+        currentTab = TAB_SETTINGS;
+        setNav(true, TAB_SETTINGS);
     }
 
     public void showRunning() {
-        replace(new RunningFragment(), "running");
-        setNav(false, -1);
+        replace(new RunningFragment(), "running", true);
+        currentTab = TAB_NONE;
+        setNav(false, TAB_NONE);
     }
 
     public void showDetail(long recordId) {
-        replace(DetailFragment.newInstance(recordId), "detail");
-        setNav(false, -1);
+        replace(DetailFragment.newInstance(recordId), "detail", true);
+        currentTab = TAB_NONE;
+        setNav(false, TAB_NONE);
     }
 
-    private void replace(Fragment fragment, String tag) {
+    /** forward=true: new page slides in from the right; false: slides in from the left. */
+    private void replace(Fragment fragment, String tag, boolean forward) {
         FragmentTransaction tx = getSupportFragmentManager().beginTransaction();
-        UiTransitions.apply(tx, AppPrefs.transitionStyle(this));
+        UiTransitions.apply(tx, AppPrefs.transitionStyle(this), forward);
         tx.replace(R.id.container, fragment, tag);
         tx.commitAllowingStateLoss();
     }
@@ -94,14 +113,21 @@ public class MainActivity extends AppCompatActivity {
     private void restoreNavForCurrentFragment() {
         Fragment current = getSupportFragmentManager().findFragmentById(R.id.container);
         if (current instanceof SetupFragment) {
-            setNav(true, 0);
+            setNav(true, TAB_SETUP);
         } else if (current instanceof HistoryFragment) {
-            setNav(true, 1);
+            setNav(true, TAB_HISTORY);
         } else if (current instanceof SettingsFragment) {
-            setNav(true, 2);
+            setNav(true, TAB_SETTINGS);
         } else {
-            setNav(false, -1);
+            setNav(false, TAB_NONE);
         }
+    }
+
+    private int tabOf(Fragment f) {
+        if (f instanceof SetupFragment) return TAB_SETUP;
+        if (f instanceof HistoryFragment) return TAB_HISTORY;
+        if (f instanceof SettingsFragment) return TAB_SETTINGS;
+        return TAB_NONE;
     }
 
     private void setNav(boolean visible, int selectedTab) {
@@ -124,18 +150,18 @@ public class MainActivity extends AppCompatActivity {
             public void handleOnBackPressed() {
                 Fragment current = getSupportFragmentManager().findFragmentById(R.id.container);
                 if (current instanceof RunningFragment) {
-                    if (RunController.get().isRunning()) {
-                        return;
-                    }
-                    showSetup();
+                    if (RunController.get().isRunning()) return;
+                    showSetup(false);
                     return;
                 }
                 if (current instanceof DetailFragment) {
-                    showHistory();
+                    replace(new HistoryFragment(), "history", false);
+                    currentTab = TAB_HISTORY;
+                    setNav(true, TAB_HISTORY);
                     return;
                 }
                 if (current instanceof HistoryFragment || current instanceof SettingsFragment) {
-                    showSetup();
+                    showSetup(false);
                     return;
                 }
                 setEnabled(false);
