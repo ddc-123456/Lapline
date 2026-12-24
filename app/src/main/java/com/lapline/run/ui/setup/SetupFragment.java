@@ -131,6 +131,10 @@ public class SetupFragment extends Fragment {
     @Override
     public void onPause() {
         super.onPause();
+        stopSetupUpdates();
+    }
+
+    private void stopSetupUpdates() {
         if (locationManager != null && setupLocationListener != null) {
             try {
                 locationManager.removeUpdates(setupLocationListener);
@@ -150,36 +154,71 @@ public class SetupFragment extends Fragment {
             locationManager = (LocationManager) requireContext().getSystemService(Context.LOCATION_SERVICE);
         }
         if (locationManager == null) return;
-        boolean enabled;
-        try {
-            enabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER);
-        } catch (Exception e) {
-            enabled = false;
-        }
-        if (!enabled) {
+        boolean gpsOn = providerEnabled(LocationManager.GPS_PROVIDER);
+        boolean netOn = providerEnabled(LocationManager.NETWORK_PROVIDER);
+        if (!gpsOn && !netOn) {
             binding.tvGpsPill.setText(R.string.pill_gps_disabled);
             return;
         }
-        Location last = null;
-        try {
-            last = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
-        } catch (SecurityException ignored) { }
+        Location last = bestLastKnown();
         if (last != null && System.currentTimeMillis() - last.getTime() < 5 * 60 * 1000L) {
             showGpsAccuracy(last.hasAccuracy() ? last.getAccuracy() : 99f);
             return;
         }
         binding.tvGpsPill.setText(R.string.pill_gps_searching);
         if (setupLocationListener != null) return;
-        setupLocationListener = location -> {
-            if (binding == null) return;
-            showGpsAccuracy(location != null && location.hasAccuracy() ? location.getAccuracy() : 99f);
+        setupLocationListener = new LocationListener() {
+            @Override
+            public void onLocationChanged(@NonNull Location location) {
+                if (binding == null) return;
+                showGpsAccuracy(location != null && location.hasAccuracy() ? location.getAccuracy() : 99f);
+                stopSetupUpdates();
+            }
         };
+        boolean requested = false;
+        if (gpsOn) requested |= requestSingle(LocationManager.GPS_PROVIDER);
+        // Network (Wi-Fi/cell) fix is instant indoors, where GNSS may never lock.
+        if (netOn) requested |= requestSingle(LocationManager.NETWORK_PROVIDER);
+        if (!requested) setupLocationListener = null;
+    }
+
+    private boolean providerEnabled(String provider) {
         try {
-            locationManager.requestSingleUpdate(LocationManager.GPS_PROVIDER,
-                    setupLocationListener, Looper.getMainLooper());
-        } catch (SecurityException e) {
-            setupLocationListener = null;
+            return locationManager != null && locationManager.isProviderEnabled(provider);
+        } catch (Exception e) {
+            return false;
         }
+    }
+
+    private boolean requestSingle(String provider) {
+        try {
+            locationManager.requestSingleUpdate(provider, setupLocationListener, Looper.getMainLooper());
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Most recent last-known fix across GPS, network, fused and passive providers. */
+    private Location bestLastKnown() {
+        Location best = null;
+        String[] providers = {
+                LocationManager.GPS_PROVIDER,
+                LocationManager.NETWORK_PROVIDER,
+                "fused",
+                LocationManager.PASSIVE_PROVIDER,
+        };
+        for (String provider : providers) {
+            Location l;
+            try {
+                l = locationManager.getLastKnownLocation(provider);
+            } catch (Exception ignored) {
+                continue;
+            }
+            if (l == null) continue;
+            if (best == null || l.getTime() > best.getTime()) best = l;
+        }
+        return best;
     }
 
     private void showGpsAccuracy(float accuracy) {
