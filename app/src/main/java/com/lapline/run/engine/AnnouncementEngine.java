@@ -81,7 +81,7 @@ public final class AnnouncementEngine {
         while (announcedSteps < steps) {
             announcedSteps++;
             double announcedM = announcedSteps * intervalM;
-            String text = "已经跑了 " + Formatters.distanceSpoken(announcedM) + "，当前配速 "
+            String text = "已经跑了 " + (announcedM >= 999.5 ? (int) Math.round(announcedM / 1000.0) + " 公里" : Math.round(announcedM) + " 米") + "，当前配速 "
                     + Formatters.paceSpoken(s.currentPaceSecPerKm);
             if (s.goalType == TargetType.DISTANCE) {
                 text += "，距离目标还剩 " + Formatters.distanceSpoken(Math.max(0, s.remaining));

@@ -228,6 +228,35 @@ public class RunSessionTest {
     }
 
     @Test
+    public void halfKilometerIntervalAnnouncesEveryHalf() {
+        RunSession s = new RunSession();
+        s.start(new RunConfig(TargetType.DISTANCE, 5000, 500.0), 0);
+        s.drainPending();
+        // 5 m/s, 160 s => 800 m
+        long t = 0;
+        for (int i = 1; i <= 160; i++) {
+            t = i * 1000L;
+            s.onLocation(at(i * 5.0, t), t);
+        }
+        int halfCount = 0;
+        for (Announcement a : s.drainPending()) {
+            if (a.kind == AnnouncementKind.KM_SPLIT && a.text.startsWith("已经跑了 500 米")) halfCount++;
+        }
+        assertEquals(1, halfCount);
+        // advance to 1000 m: the next announcement should be the full kilometre
+        for (int i = 161; i <= 205; i++) {
+            t = i * 1000L;
+            s.onLocation(at(i * 5.0, t), t);
+        }
+        List<Announcement> out = s.drainPending();
+        boolean nextHalf = false;
+        for (Announcement a : out) {
+            if (a.kind == AnnouncementKind.KM_SPLIT && a.text.startsWith("已经跑了 1 公里")) nextHalf = true;
+        }
+        assertTrue(nextHalf);
+    }
+
+    @Test
     public void cadenceTrackerComputesSpm() {
         CadenceTracker c = new CadenceTracker();
         c.resetWindow(0);
