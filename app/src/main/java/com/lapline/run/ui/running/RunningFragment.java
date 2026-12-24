@@ -26,6 +26,7 @@ import com.lapline.run.engine.TrackPoint;
 import com.lapline.run.map.LatLng;
 import com.lapline.run.service.RunController;
 import com.lapline.run.service.RunService;
+import com.lapline.run.util.AppPrefs;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -54,7 +55,7 @@ public class RunningFragment extends Fragment {
             startService(paused ? RunService.ACTION_RESUME : RunService.ACTION_PAUSE);
         });
         binding.btnEnd.setOnClickListener(v -> confirmEnd());
-        if (getActivity() != null) {
+        if (getActivity() != null && AppPrefs.keepScreenOn(requireContext())) {
             getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
         render(controller.snapshot(System.currentTimeMillis()));

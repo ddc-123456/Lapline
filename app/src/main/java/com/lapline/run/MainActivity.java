@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
@@ -15,7 +16,10 @@ import com.lapline.run.service.RunController;
 import com.lapline.run.ui.detail.DetailFragment;
 import com.lapline.run.ui.history.HistoryFragment;
 import com.lapline.run.ui.running.RunningFragment;
+import com.lapline.run.ui.settings.SettingsFragment;
 import com.lapline.run.ui.setup.SetupFragment;
+import com.lapline.run.util.AppPrefs;
+import com.lapline.run.util.UiTransitions;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -29,6 +33,7 @@ public class MainActivity extends AppCompatActivity {
 
         binding.tabSetup.setOnClickListener(v -> showSetup());
         binding.tabHistory.setOnClickListener(v -> showHistory());
+        binding.tabSettings.setOnClickListener(v -> showSettings());
         registerBackCallback();
 
         if (savedInstanceState == null) {
@@ -56,26 +61,32 @@ public class MainActivity extends AppCompatActivity {
 
     public void showSetup() {
         replace(new SetupFragment(), "setup");
-        setNav(true, true);
+        setNav(true, 0);
     }
 
     public void showHistory() {
         replace(new HistoryFragment(), "history");
-        setNav(true, false);
+        setNav(true, 1);
+    }
+
+    public void showSettings() {
+        replace(new SettingsFragment(), "settings");
+        setNav(true, 2);
     }
 
     public void showRunning() {
         replace(new RunningFragment(), "running");
-        setNav(false, false);
+        setNav(false, -1);
     }
 
     public void showDetail(long recordId) {
         replace(DetailFragment.newInstance(recordId), "detail");
-        setNav(false, false);
+        setNav(false, -1);
     }
 
     private void replace(Fragment fragment, String tag) {
         FragmentTransaction tx = getSupportFragmentManager().beginTransaction();
+        UiTransitions.apply(tx, AppPrefs.transitionStyle(this));
         tx.replace(R.id.container, fragment, tag);
         tx.commitAllowingStateLoss();
     }
@@ -83,29 +94,30 @@ public class MainActivity extends AppCompatActivity {
     private void restoreNavForCurrentFragment() {
         Fragment current = getSupportFragmentManager().findFragmentById(R.id.container);
         if (current instanceof SetupFragment) {
-            setNav(true, true);
+            setNav(true, 0);
         } else if (current instanceof HistoryFragment) {
-            setNav(true, false);
+            setNav(true, 1);
+        } else if (current instanceof SettingsFragment) {
+            setNav(true, 2);
         } else {
-            setNav(false, false);
+            setNav(false, -1);
         }
     }
 
-    private void setNav(boolean visible, boolean setupSelected) {
+    private void setNav(boolean visible, int selectedTab) {
         binding.bottomNav.setVisibility(visible ? View.VISIBLE : View.GONE);
         if (!visible) return;
         int ink = getColor(R.color.ink);
         int muted = getColor(R.color.ink_muted);
-        binding.tabSetup.setTextColor(setupSelected ? ink : muted);
-        binding.tabHistory.setTextColor(setupSelected ? muted : ink);
-        binding.tabSetup.setTypeface(null, setupSelected ? Typeface.BOLD : Typeface.NORMAL);
-        binding.tabHistory.setTypeface(null, setupSelected ? Typeface.NORMAL : Typeface.BOLD);
+        TextView[] tabs = {binding.tabSetup, binding.tabHistory, binding.tabSettings};
+        for (int i = 0; i < tabs.length; i++) {
+            boolean on = i == selectedTab;
+            tabs[i].setSelected(on);
+            tabs[i].setTextColor(on ? ink : muted);
+            tabs[i].setTypeface(null, on ? Typeface.BOLD : Typeface.NORMAL);
+        }
     }
 
-    /**
-     * Android 16 (targetSdk 36+) dispatches back through OnBackPressedDispatcher;
-     * overriding Activity.onBackPressed() is no longer called for predictive back.
-     */
     private void registerBackCallback() {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -113,7 +125,6 @@ public class MainActivity extends AppCompatActivity {
                 Fragment current = getSupportFragmentManager().findFragmentById(R.id.container);
                 if (current instanceof RunningFragment) {
                     if (RunController.get().isRunning()) {
-                        // Running must not be dismissed by back; use pause/end controls.
                         return;
                     }
                     showSetup();
@@ -123,11 +134,10 @@ public class MainActivity extends AppCompatActivity {
                     showHistory();
                     return;
                 }
-                if (current instanceof HistoryFragment) {
+                if (current instanceof HistoryFragment || current instanceof SettingsFragment) {
                     showSetup();
                     return;
                 }
-                // Root (setup): let the system handle back (exit to launcher).
                 setEnabled(false);
                 getOnBackPressedDispatcher().onBackPressed();
                 setEnabled(true);

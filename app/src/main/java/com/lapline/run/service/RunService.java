@@ -75,7 +75,7 @@ public final class RunService extends Service implements LocationListener, Senso
     public void onCreate() {
         super.onCreate();
         createChannel();
-        speaker = new Speaker(this);
+        speaker = new Speaker(this, com.lapline.run.util.AppPrefs.duckMusic(this));
         locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
     }
@@ -265,6 +265,7 @@ public final class RunService extends Service implements LocationListener, Senso
 
     private void speakAll(List<Announcement> list) {
         if (list == null || list.isEmpty() || speaker == null) return;
+        if (!com.lapline.run.util.AppPrefs.ttsEnabled(this)) return;
         List<String> texts = new java.util.ArrayList<>(list.size());
         for (Announcement a : list) texts.add(a.text);
         speaker.speakAll(texts);

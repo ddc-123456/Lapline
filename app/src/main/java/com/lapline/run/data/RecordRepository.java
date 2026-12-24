@@ -58,6 +58,14 @@ public final class RecordRepository {
         io.execute(() -> db.runRecordDao().deleteRecord(id));
     }
 
+    /** Clears every saved run. Segments go away via the foreign key cascade. */
+    public void clearAll() {
+        io.execute(() -> {
+            db.runRecordDao().deleteAllSplits();
+            db.runRecordDao().deleteAllRecords();
+        });
+    }
+
     private long insert(RunSnapshot s, long startTimeMs, long endTimeMs) {
         RunRecord r = new RunRecord();
         r.startTimeMs = startTimeMs;

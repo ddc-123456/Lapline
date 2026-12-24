@@ -26,4 +26,10 @@ public interface RunRecordDao {
 
     @Query("DELETE FROM run_record WHERE id = :id")
     int deleteRecord(long id);
+
+    @Query("DELETE FROM run_split")
+    void deleteAllSplits();
+
+    @Query("DELETE FROM run_record")
+    void deleteAllRecords();
 }

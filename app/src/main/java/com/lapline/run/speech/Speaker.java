@@ -32,8 +32,15 @@ public final class Speaker implements TextToSpeech.OnInitListener {
 
     private final AudioManager.OnAudioFocusChangeListener focusListener = focusChange -> { };
 
+    private final boolean duckEnabled;
+
     public Speaker(Context context) {
+        this(context, true);
+    }
+
+    public Speaker(Context context, boolean duckEnabled) {
         this.context = context.getApplicationContext();
+        this.duckEnabled = duckEnabled;
         this.audioManager = (AudioManager) this.context.getSystemService(Context.AUDIO_SERVICE);
         this.tts = new TextToSpeech(this.context, this);
     }
@@ -142,7 +149,7 @@ public final class Speaker implements TextToSpeech.OnInitListener {
     }
 
     private void requestDuckFocus() {
-        if (audioManager == null) return;
+        if (!duckEnabled || audioManager == null) return;
         int result = audioManager.requestAudioFocus(
                 focusListener, AudioManager.STREAM_MUSIC,
                 AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK);
