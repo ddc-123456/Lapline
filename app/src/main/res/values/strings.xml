@@ -82,6 +82,14 @@
     <string name="history_meta_duration">时长</string>
     <string name="history_meta_pace">配速</string>
     <!-- 设置 -->
+    <string name="settings_countdown_caption">倒数播报</string>
+    <string name="settings_countdown_title">最后 1 公里剩余提醒</string>
+    <string name="settings_countdown_hint">快到达目标时，按选择的剩余距离播报</string>
+    <string name="settings_countdown_500">剩余 500 米</string>
+    <string name="settings_countdown_400">剩余 400 米</string>
+    <string name="settings_countdown_300">剩余 300 米</string>
+    <string name="settings_countdown_200">剩余 200 米</string>
+    <string name="settings_countdown_100">剩余 100 米</string>
     <string name="settings_announce_interval_title">播报间隔</string>
     <string name="settings_announce_interval_1km">每公里</string>
     <string name="settings_announce_interval_500m">每半公里</string>

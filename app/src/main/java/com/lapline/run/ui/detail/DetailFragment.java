@@ -50,9 +50,8 @@ public class DetailFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        binding.btnBack.setOnClickListener(v -> {
-            if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).showHistory();
-        });
+        binding.btnBack.setOnClickListener(v ->
+                requireActivity().getOnBackPressedDispatcher().onBackPressed());
         long id = getArguments() == null ? -1 : getArguments().getLong(ARG_ID, -1);
         RecordRepository repo = RecordRepository.get(requireContext());
         repo.find(id, record -> {

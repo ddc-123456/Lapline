@@ -254,6 +254,51 @@ public class RunSessionTest {
             if (a.kind == AnnouncementKind.KM_SPLIT && a.text.startsWith("已经跑了 1 公里")) nextHalf = true;
         }
         assertTrue(nextHalf);
+        // advance to 1600 m: 1500 m must read "1.5 公里", not "2 公里"
+        for (int i = 206; i <= 320; i++) {
+            t = i * 1000L;
+            s.onLocation(at(i * 5.0, t), t);
+        }
+        boolean oneAndHalf = false;
+        for (Announcement a : s.drainPending()) {
+            if (a.kind == AnnouncementKind.KM_SPLIT && a.text.startsWith("已经跑了 1.5 公里")) oneAndHalf = true;
+        }
+        assertTrue(oneAndHalf);
+    }
+
+    @Test
+    public void countdownAnnouncesConfiguredRemainingThresholds() {
+        RunSession s = new RunSession();
+        s.start(new RunConfig(TargetType.DISTANCE, 1000, 1000.0, new int[]{300, 100}), 0);
+        s.drainPending();
+        long t = 0;
+        // 5 m/s up to 950 m => remaining 50 m
+        for (int i = 1; i <= 190; i++) {
+            t = i * 1000L;
+            s.onLocation(at(i * 5.0, t), t);
+        }
+        java.util.List<String> nearTexts = new java.util.ArrayList<>();
+        for (Announcement a : s.drainPending()) {
+            if (a.kind == AnnouncementKind.NEAR_END) nearTexts.add(a.text);
+        }
+        assertEquals(2, nearTexts.size());
+        assertTrue(nearTexts.get(0).contains("300 米"));
+        assertTrue(nearTexts.get(1).contains("100 米"));
+    }
+
+    @Test
+    public void defaultCountdownHasAllFiveThresholds() {
+        RunSession s = new RunSession();
+        s.start(RunConfig.distanceKm(1), 0);
+        s.drainPending();
+        long t = 0;
+        for (int i = 1; i <= 201; i++) {
+            t = i * 1000L;
+            s.onLocation(at(i * 5.0, t), t);
+        }
+        int near = 0;
+        for (Announcement a : s.drainPending()) if (a.kind == AnnouncementKind.NEAR_END) near++;
+        assertEquals(5, near);
     }
 
     @Test

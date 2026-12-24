@@ -1,11 +1,11 @@
 package com.lapline.run.engine;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /** Decides when to speak and what to say. All thresholds are constants for easy tuning. */
 public final class AnnouncementEngine {
-    public static final double NEAR_END_DISTANCE_M = 500;
     public static final long NEAR_END_DURATION_MS = 5 * 60 * 1000L;
 
     private int announcedSteps;
@@ -14,6 +14,8 @@ public final class AnnouncementEngine {
     private boolean goalDoneAnnounced;
     private boolean gpsLost;
     private double intervalM = 1000.0;
+    private int[] countdownThresholdsM = new int[0];
+    private boolean[] countdownAnnounced = new boolean[0];
     private GpsState lastGpsState;
 
     public void reset() {
@@ -23,15 +25,30 @@ public final class AnnouncementEngine {
         nearEndAnnounced = false;
         goalDoneAnnounced = false;
         gpsLost = false;
+        countdownThresholdsM = new int[0];
+        countdownAnnounced = new boolean[0];
         lastGpsState = null;
     }
 
     public Announcement onStart(RunConfig config) {
         intervalM = config.announceIntervalM;
-        // A target that already starts at or below the near-end threshold has no
-        // "crossing" moment; never announce it right after the start.
+        // Countdown thresholds (e.g. 500/400/300/200/100 m remaining), sorted descending.
+        countdownThresholdsM = config.countdownThresholdsM == null
+                ? new int[0] : config.countdownThresholdsM.clone();
+        Arrays.sort(countdownThresholdsM);
+        // reverse to descending order
+        for (int i = 0, j = countdownThresholdsM.length - 1; i < j; i++, j--) {
+            int tmp = countdownThresholdsM[i];
+            countdownThresholdsM[i] = countdownThresholdsM[j];
+            countdownThresholdsM[j] = tmp;
+        }
+        countdownAnnounced = new boolean[countdownThresholdsM.length];
+        // A target that already starts at or below a threshold has no "crossing" moment.
         if (config.targetType == TargetType.DISTANCE) {
-            nearEndAnnounced = config.targetValue <= NEAR_END_DISTANCE_M;
+            for (int i = 0; i < countdownThresholdsM.length; i++) {
+                countdownAnnounced[i] = config.targetValue <= countdownThresholdsM[i];
+            }
+            nearEndAnnounced = true;
         } else {
             nearEndAnnounced = config.targetValue * 1000.0 <= NEAR_END_DURATION_MS;
         }
@@ -60,7 +77,6 @@ public final class AnnouncementEngine {
     public List<Announcement> evaluate(RunSnapshot s) {
         List<Announcement> out = new ArrayList<>();
         if (s.state != RunState.RUNNING) {
-            // still track gps state changes while paused/resumed without emitting here
             lastGpsState = s.gpsState;
             return out;
         }
@@ -81,7 +97,7 @@ public final class AnnouncementEngine {
         while (announcedSteps < steps) {
             announcedSteps++;
             double announcedM = announcedSteps * intervalM;
-            String text = "已经跑了 " + (announcedM >= 999.5 ? (int) Math.round(announcedM / 1000.0) + " 公里" : Math.round(announcedM) + " 米") + "，当前配速 "
+            String text = "已经跑了 " + Formatters.distanceSpoken(announcedM) + "，当前配速 "
                     + Formatters.paceSpoken(s.currentPaceSecPerKm);
             if (s.goalType == TargetType.DISTANCE) {
                 text += "，距离目标还剩 " + Formatters.distanceSpoken(Math.max(0, s.remaining));
@@ -97,15 +113,23 @@ public final class AnnouncementEngine {
             out.add(new Announcement(AnnouncementKind.HALF, "已经完成一半了"));
         }
 
-        boolean near = s.goalType == TargetType.DISTANCE
-                ? s.remaining < NEAR_END_DISTANCE_M
-                : s.remaining * 1000.0 < NEAR_END_DURATION_MS;
-        if (!nearEndAnnounced && !s.goalAchieved && near) {
-            nearEndAnnounced = true;
-            String text = s.goalType == TargetType.DISTANCE
-                    ? "距离目标还剩 500 米"
-                    : "距离目标还剩 5 分钟";
-            out.add(new Announcement(AnnouncementKind.NEAR_END, text));
+        if (s.goalType == TargetType.DISTANCE) {
+            if (!s.goalAchieved) {
+                double remaining = Math.max(0, s.remaining);
+                for (int i = 0; i < countdownThresholdsM.length; i++) {
+                    if (!countdownAnnounced[i] && remaining <= countdownThresholdsM[i]) {
+                        countdownAnnounced[i] = true;
+                        out.add(new Announcement(AnnouncementKind.NEAR_END,
+                                "距离目标还剩 " + countdownThresholdsM[i] + " 米"));
+                    }
+                }
+            }
+        } else {
+            boolean near = s.remaining * 1000.0 < NEAR_END_DURATION_MS;
+            if (!nearEndAnnounced && !s.goalAchieved && near) {
+                nearEndAnnounced = true;
+                out.add(new Announcement(AnnouncementKind.NEAR_END, "距离目标还剩 5 分钟"));
+            }
         }
 
         if (s.goalAchieved && !goalDoneAnnounced) {

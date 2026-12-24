@@ -73,6 +73,12 @@ public class SettingsFragment extends Fragment {
             else AppPrefs.setTransitionStyle(requireContext(), AppPrefs.TRANSITION_SLIDE);
         });
 
+        bindCountdown(binding.swCd500, 500);
+        bindCountdown(binding.swCd400, 400);
+        bindCountdown(binding.swCd300, 300);
+        bindCountdown(binding.swCd200, 200);
+        bindCountdown(binding.swCd100, 100);
+
         binding.rgAnnounceInterval.check(AppPrefs.announceIntervalM(requireContext()) <= 750
                 ? R.id.rb_interval_500m : R.id.rb_interval_1km);
         binding.rgAnnounceInterval.setOnCheckedChangeListener((group, checkedId) ->
@@ -96,6 +102,12 @@ public class SettingsFragment extends Fragment {
     public void onResume() {
         super.onResume();
         refreshPermissions();
+    }
+
+    private void bindCountdown(android.widget.Switch sw, int thresholdM) {
+        sw.setChecked(AppPrefs.countdownEnabled(requireContext(), thresholdM));
+        sw.setOnCheckedChangeListener((b, on) ->
+                AppPrefs.setCountdownEnabled(requireContext(), thresholdM, on));
     }
 
     private void updateKeyStatus() {
@@ -132,7 +144,7 @@ public class SettingsFragment extends Fragment {
     }
 
     private void testVoice() {
-        if (speaker == null) speaker = new Speaker(requireContext());
+        if (speaker == null) speaker = new Speaker(requireContext(), AppPrefs.duckMusic(requireContext()));
         speaker.speak(getString(R.string.settings_voice_sample));
     }
 

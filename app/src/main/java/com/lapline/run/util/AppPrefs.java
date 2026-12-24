@@ -52,6 +52,47 @@ public final class AppPrefs {
         sp(c).edit().putString("announce_interval", meters <= 750 ? "500" : "1000").apply();
     }
 
+    private static final String KEY_COUNTDOWN = "countdown_thresholds";
+
+    /** Enabled remaining-distance thresholds in metres, descending. Default: 500,400,300,200,100. */
+    public static int[] countdownThresholdsM(Context c) {
+        String raw = sp(c).getString(KEY_COUNTDOWN, "500,400,300,200,100");
+        if (raw == null || raw.isEmpty()) return new int[0];
+        String[] parts = raw.split(",");
+        int[] vals = new int[parts.length];
+        int n = 0;
+        for (String p : parts) {
+            try {
+                int v = Integer.parseInt(p.trim());
+                if (v > 0) vals[n++] = v;
+            } catch (NumberFormatException ignored) { }
+        }
+        int[] out = java.util.Arrays.copyOf(vals, n);
+        java.util.Arrays.sort(out);
+        for (int i = 0, j = out.length - 1; i < j; i++, j--) {
+            int t = out[i]; out[i] = out[j]; out[j] = t;
+        }
+        return out;
+    }
+
+    public static boolean countdownEnabled(Context c, int thresholdM) {
+        for (int v : countdownThresholdsM(c)) if (v == thresholdM) return true;
+        return false;
+    }
+
+    public static void setCountdownEnabled(Context c, int thresholdM, boolean enabled) {
+        int[] current = countdownThresholdsM(c);
+        java.util.TreeSet<Integer> set = new java.util.TreeSet<>();
+        for (int v : current) set.add(v);
+        if (enabled) set.add(thresholdM); else set.remove(thresholdM);
+        StringBuilder sb = new StringBuilder();
+        for (Integer v : set.descendingSet()) {
+            if (sb.length() > 0) sb.append(",");
+            sb.append(v);
+        }
+        sp(c).edit().putString(KEY_COUNTDOWN, sb.toString()).apply();
+    }
+
     public static String transitionStyle(Context c) {
         return sp(c).getString("transition_style", TRANSITION_SLIDE);
     }

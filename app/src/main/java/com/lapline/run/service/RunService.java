@@ -127,7 +127,8 @@ public final class RunService extends Service implements LocationListener, Senso
         try {
             config = new RunConfig(
                     TargetType.valueOf(type == null ? TargetType.DISTANCE.name() : type), value,
-                    com.lapline.run.util.AppPrefs.announceIntervalM(this));
+                    com.lapline.run.util.AppPrefs.announceIntervalM(this),
+                    com.lapline.run.util.AppPrefs.countdownThresholdsM(this));
         } catch (IllegalArgumentException e) {
             stopSelf();
             return;
