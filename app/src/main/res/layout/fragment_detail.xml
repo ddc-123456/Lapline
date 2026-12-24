@@ -113,8 +113,8 @@
             android:background="@drawable/bg_island"
             android:elevation="4dp">
 
-            <com.lapline.run.map.GridMapView
-                android:id="@+id/detail_map"
+            <FrameLayout
+                android:id="@+id/detail_map_container"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent" />
 

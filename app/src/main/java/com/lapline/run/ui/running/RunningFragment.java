@@ -24,6 +24,8 @@ import com.lapline.run.engine.RunState;
 import com.lapline.run.engine.TargetType;
 import com.lapline.run.engine.TrackPoint;
 import com.lapline.run.map.LatLng;
+import com.lapline.run.map.MapView;
+import com.lapline.run.map.MapViewFactory;
 import com.lapline.run.service.RunController;
 import com.lapline.run.service.RunService;
 import com.lapline.run.util.AppPrefs;
@@ -35,6 +37,10 @@ public class RunningFragment extends Fragment {
     private FragmentRunningBinding binding;
     private final RunController controller = RunController.get();
     private boolean navigated;
+    private MapView map;
+    private int lastTrackSize = -1;
+    private double lastHeadLat = Double.NaN;
+    private double lastHeadLng = Double.NaN;
 
     private final RunController.Listener listener = this::render;
 
@@ -55,6 +61,12 @@ public class RunningFragment extends Fragment {
             startService(paused ? RunService.ACTION_RESUME : RunService.ACTION_PAUSE);
         });
         binding.btnEnd.setOnClickListener(v -> confirmEnd());
+        map = MapViewFactory.create(requireContext(), binding.mapContainer);
+        map.setFollow(true);
+        map.setInteractive(false);
+        lastTrackSize = -1;
+        lastHeadLat = Double.NaN;
+        lastHeadLng = Double.NaN;
         if (getActivity() != null && AppPrefs.keepScreenOn(requireContext())) {
             getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
@@ -93,18 +105,36 @@ public class RunningFragment extends Fragment {
     @Override
     public void onStart() {
         super.onStart();
+        if (map != null) map.onStart();
         controller.addListener(listener);
         render(controller.snapshot(System.currentTimeMillis()));
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (map != null) map.onResume();
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (map != null) map.onPause();
     }
 
     @Override
     public void onStop() {
         super.onStop();
         controller.removeListener(listener);
+        if (map != null) map.onStop();
     }
 
     @Override
     public void onDestroyView() {
+        if (map != null) {
+            map.onDestroy();
+            map = null;
+        }
         super.onDestroyView();
         if (getActivity() != null) {
             getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -185,12 +215,19 @@ public class RunningFragment extends Fragment {
             binding.progressFill.setLayoutParams(lp);
         });
 
-        // Map
-        List<LatLng> pts = new ArrayList<>(s.track.size());
-        for (TrackPoint p : s.track) pts.add(new LatLng(p.lat, p.lng));
-        binding.mapView.setTrack(pts);
-        if (!Double.isNaN(s.lastLat) && !Double.isNaN(s.lastLng)) {
-            binding.mapView.updatePosition(new LatLng(s.lastLat, s.lastLng), 0, -1);
+        // Map: only push when the track grew or the head actually moved (render fires ~3-4 Hz).
+        if (map == null) return;
+        if (s.track.size() != lastTrackSize) {
+            List<LatLng> pts = new ArrayList<>(s.track.size());
+            for (TrackPoint p : s.track) pts.add(new LatLng(p.lat, p.lng));
+            map.setTrack(pts);
+            lastTrackSize = s.track.size();
+        }
+        if (!Double.isNaN(s.lastLat) && !Double.isNaN(s.lastLng)
+                && (s.lastLat != lastHeadLat || s.lastLng != lastHeadLng)) {
+            map.updatePosition(new LatLng(s.lastLat, s.lastLng), 0, -1);
+            lastHeadLat = s.lastLat;
+            lastHeadLng = s.lastLng;
         }
     }
 }

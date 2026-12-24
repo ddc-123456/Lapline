@@ -14,4 +14,16 @@ public interface MapView {
     void setFollow(boolean enabled);
 
     void fitTrack();
+
+    default void setInteractive(boolean enabled) {}
+
+    default void onStart() {}
+
+    default void onResume() {}
+
+    default void onPause() {}
+
+    default void onStop() {}
+
+    default void onDestroy() {}
 }

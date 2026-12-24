@@ -20,6 +20,8 @@ import com.lapline.run.databinding.FragmentDetailBinding;
 import com.lapline.run.engine.Formatters;
 import com.lapline.run.engine.TrackPoint;
 import com.lapline.run.map.LatLng;
+import com.lapline.run.map.MapView;
+import com.lapline.run.map.MapViewFactory;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -30,6 +32,8 @@ import java.util.Locale;
 public class DetailFragment extends Fragment {
     private static final String ARG_ID = "recordId";
     private FragmentDetailBinding binding;
+    private MapView map;
+    private List<LatLng> pendingTrack;
 
     public static DetailFragment newInstance(long recordId) {
         DetailFragment f = new DetailFragment();
@@ -52,6 +56,12 @@ public class DetailFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         binding.btnBack.setOnClickListener(v ->
                 requireActivity().getOnBackPressedDispatcher().onBackPressed());
+        map = MapViewFactory.create(requireContext(), binding.detailMapContainer);
+        map.setInteractive(true);
+        if (pendingTrack != null) {
+            map.setTrack(pendingTrack);
+            map.fitTrack();
+        }
         long id = getArguments() == null ? -1 : getArguments().getLong(ARG_ID, -1);
         RecordRepository repo = RecordRepository.get(requireContext());
         repo.find(id, record -> {
@@ -88,8 +98,11 @@ public class DetailFragment extends Fragment {
         List<TrackPoint> pts = PolylineCodec.decode(r.polyline);
         List<LatLng> track = new ArrayList<>();
         for (TrackPoint p : pts) track.add(new LatLng(p.lat, p.lng));
-        binding.detailMap.setTrack(track);
-        binding.detailMap.fitTrack();
+        pendingTrack = track;
+        if (map != null) {
+            map.setTrack(track);
+            map.fitTrack();
+        }
         binding.tvMapTag.setText(track.size() < 2
                 ? getString(R.string.detail_track_too_short)
                 : getString(R.string.detail_location_unknown));
@@ -139,7 +152,35 @@ public class DetailFragment extends Fragment {
     }
 
     @Override
+    public void onStart() {
+        super.onStart();
+        if (map != null) map.onStart();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (map != null) map.onResume();
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (map != null) map.onPause();
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        if (map != null) map.onStop();
+    }
+
+    @Override
     public void onDestroyView() {
+        if (map != null) {
+            map.onDestroy();
+            map = null;
+        }
         super.onDestroyView();
         binding = null;
     }
