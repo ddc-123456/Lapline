@@ -57,7 +57,13 @@ public class DetailFragment extends Fragment {
         binding.btnBack.setOnClickListener(v ->
                 requireActivity().getOnBackPressedDispatcher().onBackPressed());
         map = MapViewFactory.create(requireContext(), binding.detailMapContainer);
-        map.setInteractive(true);
+        // Card map stays locked so vertical drags scroll the page; tap opens the full-screen map.
+        map.setInteractive(false);
+        binding.mapClickOverlay.setOnClickListener(v -> {
+            if (pendingTrack != null && pendingTrack.size() >= 2 && getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).showFullMap(recordId());
+            }
+        });
         if (pendingTrack != null) {
             map.setTrack(pendingTrack);
             if (pendingTrack.size() >= 2) {
@@ -112,6 +118,11 @@ public class DetailFragment extends Fragment {
         binding.tvMapTag.setText(track.size() < 2
                 ? getString(R.string.detail_track_too_short)
                 : getString(R.string.detail_location_unknown));
+        binding.tvMapExpand.setVisibility(track.size() < 2 ? View.GONE : View.VISIBLE);
+    }
+
+    private long recordId() {
+        return getArguments() == null ? -1 : getArguments().getLong(ARG_ID, -1);
     }
 
     private String targetText(RunRecord r) {

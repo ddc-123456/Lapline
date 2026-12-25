@@ -18,6 +18,7 @@ import androidx.fragment.app.FragmentTransaction;
 import com.lapline.run.databinding.ActivityMainBinding;
 import com.lapline.run.service.RunController;
 import com.lapline.run.ui.detail.DetailFragment;
+import com.lapline.run.ui.detail.FullMapFragment;
 import com.lapline.run.ui.history.HistoryFragment;
 import com.lapline.run.ui.running.RunningFragment;
 import com.lapline.run.ui.settings.SettingsFragment;
@@ -130,6 +131,12 @@ public class MainActivity extends AppCompatActivity {
         setNav(false, TAB_NONE);
     }
 
+    public void showFullMap(long recordId) {
+        replace(FullMapFragment.newInstance(recordId), "full_map", true);
+        currentTab = TAB_NONE;
+        setNav(false, TAB_NONE);
+    }
+
     /** forward=true: new page slides in from the right; false: slides in from the left. */
     private void replace(Fragment fragment, String tag, boolean forward) {
         FragmentTransaction tx = getSupportFragmentManager().beginTransaction();
@@ -180,6 +187,11 @@ public class MainActivity extends AppCompatActivity {
                 if (current instanceof RunningFragment) {
                     if (RunController.get().isRunning()) return;
                     showSetup(false);
+                    return;
+                }
+                if (current instanceof FullMapFragment) {
+                    long id = ((FullMapFragment) current).recordId();
+                    replace(DetailFragment.newInstance(id), "detail", false);
                     return;
                 }
                 if (current instanceof DetailFragment) {

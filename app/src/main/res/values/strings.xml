@@ -67,6 +67,8 @@
     <string name="detail_split_pace">配速</string>
     <string name="detail_track_too_short">轨迹太短，无法显示</string>
     <string name="detail_location_unknown">本次轨迹</string>
+    <string name="detail_map_expand">查看全图 ›</string>
+    <string name="full_map_hint">双指缩放 · 拖动查看</string>
     <string name="detail_km_row">%1$s km</string>
 
     <!-- 历史 -->
