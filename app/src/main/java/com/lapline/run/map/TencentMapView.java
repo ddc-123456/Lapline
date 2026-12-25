@@ -40,6 +40,12 @@ public class TencentMapView extends FrameLayout implements MapView {
     private int polylineCount;
     private Marker headMarker;
     private BitmapDescriptor headIcon;
+    private Marker startMarker;
+    private Marker endMarker;
+    private BitmapDescriptor startIcon;
+    private BitmapDescriptor endIcon;
+    private LatLng startPoint;
+    private LatLng endPoint;
     private boolean loaded;
     private boolean follow = true;
     private boolean destroyed;
@@ -122,8 +128,67 @@ public class TencentMapView extends FrameLayout implements MapView {
         headIcon = BitmapDescriptorFactory.fromBitmap(bmp);
     }
 
+    private void ensureEndpointIcons() {
+        if (startIcon != null && endIcon != null) return;
+        float density = getResources().getDisplayMetrics().density;
+        int size = Math.round(18 * density);
+        float cx = size / 2f;
+        float cy = size / 2f;
+        float stroke = 3f * density;
+
+        Bitmap startBmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas sc = new Canvas(startBmp);
+        Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        sp.setColor(0xFFFFFFFF);
+        sc.drawCircle(cx, cy, cx - stroke / 2f, sp);
+        sp.setStyle(Paint.Style.STROKE);
+        sp.setStrokeWidth(stroke);
+        sp.setColor(0xFF0FA99A);
+        sc.drawCircle(cx, cy, cx - stroke / 2f, sp);
+        startIcon = BitmapDescriptorFactory.fromBitmap(startBmp);
+
+        Bitmap endBmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas ec = new Canvas(endBmp);
+        Paint ep = new Paint(Paint.ANTI_ALIAS_FLAG);
+        ep.setColor(0xFFFFFFFF);
+        ec.drawCircle(cx, cy, cx, ep);
+        ep.setColor(0xFF0FA99A);
+        ec.drawCircle(cx, cy, cx - stroke, ep);
+        endIcon = BitmapDescriptorFactory.fromBitmap(endBmp);
+    }
+
     private boolean ready() {
         return loaded && !destroyed;
+    }
+
+    @Override
+    public void setEndpoints(LatLng start, LatLng end) {
+        startPoint = start;
+        endPoint = end;
+        if (ready()) applyEndpoints();
+    }
+
+    private void applyEndpoints() {
+        if (startPoint == null && endPoint == null) return;
+        ensureEndpointIcons();
+        if (startPoint != null) {
+            com.tencent.tencentmap.mapsdk.maps.model.LatLng pos = toSdk(startPoint);
+            if (startMarker == null) {
+                startMarker = tencentMap.addMarker(new MarkerOptions(pos)
+                        .icon(startIcon).anchor(0.5f, 0.5f).zIndex(11));
+            } else {
+                startMarker.setPosition(pos);
+            }
+        }
+        if (endPoint != null) {
+            com.tencent.tencentmap.mapsdk.maps.model.LatLng pos = toSdk(endPoint);
+            if (endMarker == null) {
+                endMarker = tencentMap.addMarker(new MarkerOptions(pos)
+                        .icon(endIcon).anchor(0.5f, 0.5f).zIndex(12));
+            } else {
+                endMarker.setPosition(pos);
+            }
+        }
     }
 
     @Override
@@ -202,8 +267,8 @@ public class TencentMapView extends FrameLayout implements MapView {
             return;
         }
         LatLngBounds.Builder b = LatLngBounds.builder();
-        b.include(new com.tencent.tencentmap.mapsdk.maps.model.LatLng(minLat, minLng));
-        b.include(new com.tencent.tencentmap.mapsdk.maps.model.LatLng(maxLat, maxLng));
+        b.include(toSdk(new LatLng(minLat, minLng)));
+        b.include(toSdk(new LatLng(maxLat, maxLng)));
         int padding = Math.round(56 * getResources().getDisplayMetrics().density);
         tencentMap.moveCamera(CameraUpdateFactory.newLatLngBounds(b.build(), padding));
         zoomFromCamera = true;
@@ -211,6 +276,7 @@ public class TencentMapView extends FrameLayout implements MapView {
 
     private void applyOverlays() {
         applyTrackIncremental();
+        applyEndpoints();
         if (head != null) {
             ensureIcon();
             if (headMarker == null) {
@@ -281,8 +347,10 @@ public class TencentMapView extends FrameLayout implements MapView {
         }
     }
 
+    /** GPS fixes are WGS-84; Tencent tiles are GCJ-02. Convert before handing anything to the SDK. */
     private static com.tencent.tencentmap.mapsdk.maps.model.LatLng toSdk(LatLng p) {
-        return new com.tencent.tencentmap.mapsdk.maps.model.LatLng(p.lat, p.lng);
+        LatLng g = CoordTransform.wgs84ToGcj02(p.lat, p.lng);
+        return new com.tencent.tencentmap.mapsdk.maps.model.LatLng(g.lat, g.lng);
     }
 
     public boolean isInteractive() {

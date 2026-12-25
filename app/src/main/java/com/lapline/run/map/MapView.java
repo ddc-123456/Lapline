@@ -15,6 +15,9 @@ public interface MapView {
 
     void fitTrack();
 
+    /** Static start/end markers for a finished track (detail view). */
+    default void setEndpoints(LatLng start, LatLng end) {}
+
     default void setInteractive(boolean enabled) {}
 
     default void onStart() {}

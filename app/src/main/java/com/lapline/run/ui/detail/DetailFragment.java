@@ -60,6 +60,9 @@ public class DetailFragment extends Fragment {
         map.setInteractive(true);
         if (pendingTrack != null) {
             map.setTrack(pendingTrack);
+            if (pendingTrack.size() >= 2) {
+                map.setEndpoints(pendingTrack.get(0), pendingTrack.get(pendingTrack.size() - 1));
+            }
             map.fitTrack();
         }
         long id = getArguments() == null ? -1 : getArguments().getLong(ARG_ID, -1);
@@ -101,6 +104,9 @@ public class DetailFragment extends Fragment {
         pendingTrack = track;
         if (map != null) {
             map.setTrack(track);
+            if (track.size() >= 2) {
+                map.setEndpoints(track.get(0), track.get(track.size() - 1));
+            }
             map.fitTrack();
         }
         binding.tvMapTag.setText(track.size() < 2
