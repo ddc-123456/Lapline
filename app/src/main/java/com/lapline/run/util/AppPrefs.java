@@ -129,4 +129,40 @@ public final class AppPrefs {
         String saved = savedTencentKey(c);
         return saved.isEmpty() ? defaultTencentKey(c) : saved;
     }
+
+    // ---- AI plan assistant settings (stored locally only) ----
+
+    public static String aiProtocol(Context c) {
+        String v = sp(c).getString("ai_protocol", "openai");
+        return "anthropic".equals(v) ? "anthropic" : "openai";
+    }
+
+    public static String aiBaseUrl(Context c) {
+        String v = sp(c).getString("ai_base_url", "");
+        if (v != null && !v.trim().isEmpty()) return v.trim();
+        return aiProtocol(c).equals("anthropic")
+                ? com.lapline.run.ai.AiSettings.DEFAULT_ANTHROPIC_URL
+                : com.lapline.run.ai.AiSettings.DEFAULT_OPENAI_URL;
+    }
+
+    public static String aiApiKey(Context c) {
+        return sp(c).getString("ai_api_key", "");
+    }
+
+    public static String aiModel(Context c) {
+        String v = sp(c).getString("ai_model", "");
+        if (v != null && !v.trim().isEmpty()) return v.trim();
+        return aiProtocol(c).equals("anthropic")
+                ? com.lapline.run.ai.AiSettings.DEFAULT_ANTHROPIC_MODEL
+                : com.lapline.run.ai.AiSettings.DEFAULT_OPENAI_MODEL;
+    }
+
+    public static void setAiSettings(Context c, String protocol, String baseUrl, String apiKey, String model) {
+        sp(c).edit()
+                .putString("ai_protocol", protocol == null ? "openai" : protocol)
+                .putString("ai_base_url", baseUrl == null ? "" : baseUrl.trim())
+                .putString("ai_api_key", apiKey == null ? "" : apiKey.trim())
+                .putString("ai_model", model == null ? "" : model.trim())
+                .apply();
+    }
 }

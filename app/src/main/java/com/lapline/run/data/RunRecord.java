@@ -19,4 +19,6 @@ public class RunRecord {
     public int maxCadenceSpm;
     public int totalSteps;
     public String polyline;
+    /** Name of the training plan used, or null for a plain goal run (added in v2). */
+    public String planName;
 }

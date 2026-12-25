@@ -178,6 +178,16 @@ public final class RunSession {
         double lat = lastValid != null ? lastValid.lat : Double.NaN;
         double lng = lastValid != null ? lastValid.lng : Double.NaN;
         int avgCadence = cadenceSamples > 0 ? (int) Math.round((double) cadenceSum / cadenceSamples) : 0;
+        int segIndex = 0;
+        int segCount = config != null ? config.segmentCount() : 1;
+        double segPace = -1;
+        String planName = config != null ? config.planName : null;
+        List<PlanSegment> segs = config != null ? config.segments : java.util.Collections.emptyList();
+        if (config != null && config.hasSegments()) {
+            segIndex = currentSegmentIndex(elapsed);
+            PlanSegment seg = config.segment(segIndex);
+            if (seg != null) segPace = seg.paceSecPerKm;
+        }
         return new RunSnapshot(
                 state, elapsed, distanceM, pace, avgPace, lastSpeed,
                 cadence, avgCadence, maxCadence, cadenceTracker.totalSteps(),
@@ -185,7 +195,21 @@ public final class RunSession {
                 config != null ? config.targetValue : 0,
                 progress, remaining, goalAchieved, gpsState,
                 lat, lng,
-                new ArrayList<>(track), new ArrayList<>(splits));
+                new ArrayList<>(track), new ArrayList<>(splits),
+                segIndex, segCount, segPace, planName, segs);
+    }
+
+    /** 0-based index of the plan segment containing the current progress. */
+    private int currentSegmentIndex(long elapsedMs) {
+        if (config == null || !config.hasSegments()) return 0;
+        double progressValue = config.targetType == TargetType.DISTANCE
+                ? distanceM : elapsedMs / 1000.0;
+        double acc = 0;
+        for (int i = 0; i < config.segments.size(); i++) {
+            acc += config.segments.get(i).value;
+            if (progressValue < acc) return i;
+        }
+        return config.segments.size() - 1;
     }
 
     private long currentElapsed(long nowMs) {

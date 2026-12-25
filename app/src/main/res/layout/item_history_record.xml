@@ -92,5 +92,16 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="14dp" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_plan_line"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink_muted"
+            android:textSize="11sp"
+            android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>

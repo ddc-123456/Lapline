@@ -96,12 +96,26 @@ public class SettingsFragment extends Fragment {
             }
         });
         binding.rowClearRecords.setOnClickListener(v -> confirmClearRecords());
+        binding.cardAiEntry.setOnClickListener(v -> {
+            if (getActivity() instanceof com.lapline.run.MainActivity) {
+                ((com.lapline.run.MainActivity) getActivity())
+                        .showAiSettings(com.lapline.run.ui.plan.AiSettingsFragment.ORIGIN_SETTINGS);
+            }
+        });
+    }
+
+    private void refreshAiStatus() {
+        if (binding == null) return;
+        boolean on = com.lapline.run.ai.AiSettings.load(requireContext()).configured();
+        binding.tvAiStatus.setText(on ? R.string.ai_status_configured : R.string.ai_status_unconfigured);
+        binding.tvAiStatus.setTextColor(getResources().getColor(on ? R.color.teal_deep : R.color.ink_muted, null));
     }
 
     @Override
     public void onResume() {
         super.onResume();
         refreshPermissions();
+        refreshAiStatus();
     }
 
     private void bindCountdown(android.widget.Switch sw, int thresholdM) {

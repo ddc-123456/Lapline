@@ -41,6 +41,12 @@ public class RunningFragment extends Fragment {
     private int lastTrackSize = -1;
     private double lastHeadLat = Double.NaN;
     private double lastHeadLng = Double.NaN;
+    private long paceOffSinceMs = -1;
+    private long paceRecoveredAtMs = -1;
+    private boolean wasOffPace = false;
+    private boolean hintSlowShown = false;
+    private int paceHintToken = 0;
+    private int lastSegmentIndex = -1;
 
     private final RunController.Listener listener = this::render;
 
@@ -142,6 +148,144 @@ public class RunningFragment extends Fragment {
         binding = null;
     }
 
+    private void renderPlanHints(RunSnapshot s, boolean paused) {
+        boolean hasPlan = (s.planSegments != null && !s.planSegments.isEmpty()) || s.planName != null;
+        long now = System.currentTimeMillis();
+
+        if (s.segmentIndex != lastSegmentIndex) {
+            lastSegmentIndex = s.segmentIndex;
+            paceOffSinceMs = -1;
+            paceRecoveredAtMs = -1;
+            wasOffPace = false;
+            hintSlowShown = false;
+            hidePaceHint();
+        }
+
+        if (!hasPlan) {
+            binding.tvSegment.setVisibility(View.GONE);
+            binding.tvPaceTarget.setVisibility(View.GONE);
+            binding.tvPaceHint.setVisibility(View.GONE);
+            return;
+        }
+
+        // Segment info line inside the goal card.
+        boolean allDone = s.goalAchieved && s.segmentIndex >= s.segmentCount - 1;
+        if (s.segmentCount > 1 || s.planName != null) {
+            binding.tvSegment.setVisibility(View.VISIBLE);
+            if (allDone) {
+                binding.tvSegment.setText(R.string.running_seg_done);
+                binding.tvSegment.setTextColor(getResources().getColor(R.color.ink_muted, null));
+            } else if (s.segmentTargetPaceSecPerKm > 0) {
+                binding.tvSegment.setText(getString(R.string.running_seg_info,
+                        s.segmentIndex + 1, s.segmentCount, Formatters.pace(s.segmentTargetPaceSecPerKm)));
+                binding.tvSegment.setTextColor(getResources().getColor(R.color.ink, null));
+            } else {
+                binding.tvSegment.setText(getString(R.string.running_seg_info_nopace,
+                        s.segmentIndex + 1, s.segmentCount));
+                binding.tvSegment.setTextColor(getResources().getColor(R.color.ink, null));
+            }
+        } else {
+            binding.tvSegment.setVisibility(View.GONE);
+        }
+
+        boolean hasPace = s.segmentTargetPaceSecPerKm > 0;
+        boolean paceValid = s.currentPaceSecPerKm > 0 && s.gpsState == GpsState.OK;
+        if (!hasPace || allDone) {
+            binding.tvPaceTarget.setVisibility(View.GONE);
+            hidePaceHint();
+            binding.tvPace.setTextColor(getResources().getColor(R.color.teal_deep, null));
+            paceOffSinceMs = -1;
+            wasOffPace = false;
+            hintSlowShown = false;
+            return;
+        }
+
+        String target = Formatters.pace(s.segmentTargetPaceSecPerKm);
+        if (!paceValid || paused) {
+            binding.tvPaceTarget.setVisibility(View.VISIBLE);
+            binding.tvPaceTarget.setText(getString(R.string.running_pace_target, target));
+            binding.tvPaceTarget.setTextColor(getResources().getColor(R.color.ink_muted, null));
+            binding.tvPaceTarget.setTypeface(null, android.graphics.Typeface.NORMAL);
+            binding.tvPace.setTextColor(getResources().getColor(R.color.teal_deep, null));
+            hidePaceHint();
+            paceOffSinceMs = -1;
+            wasOffPace = false;
+            hintSlowShown = false;
+            return;
+        }
+
+        double dev = s.currentPaceSecPerKm - s.segmentTargetPaceSecPerKm;
+        boolean slow = dev > 20.0;
+        if (slow) {
+            if (paceOffSinceMs < 0) paceOffSinceMs = now;
+            boolean sustained = now - paceOffSinceMs >= 2000;
+            binding.tvPaceTarget.setVisibility(View.VISIBLE);
+            if (sustained) {
+                binding.tvPaceTarget.setText(getString(R.string.running_pace_slow, target));
+                binding.tvPaceTarget.setTextColor(getResources().getColor(R.color.danger_ink, null));
+                binding.tvPaceTarget.setTypeface(null, android.graphics.Typeface.BOLD);
+                binding.tvPace.setTextColor(getResources().getColor(R.color.danger_ink, null));
+                wasOffPace = true;
+                paceRecoveredAtMs = -1;
+                if (!hintSlowShown) {
+                    hintSlowShown = true;
+                    showPaceHint(getString(R.string.running_pace_hint_slow, target), true, false);
+                }
+            } else {
+                binding.tvPaceTarget.setText(getString(R.string.running_pace_target, target));
+                binding.tvPaceTarget.setTextColor(getResources().getColor(R.color.ink_muted, null));
+                binding.tvPaceTarget.setTypeface(null, android.graphics.Typeface.NORMAL);
+            }
+        } else {
+            paceOffSinceMs = -1;
+            binding.tvPaceTarget.setVisibility(View.VISIBLE);
+            binding.tvPaceTarget.setText(getString(R.string.running_pace_target, target));
+            binding.tvPaceTarget.setTextColor(getResources().getColor(R.color.ink_muted, null));
+            binding.tvPaceTarget.setTypeface(null, android.graphics.Typeface.NORMAL);
+            binding.tvPace.setTextColor(getResources().getColor(R.color.teal_deep, null));
+            boolean wasSlowHint = hintSlowShown;
+            if (hintSlowShown) {
+                // Back inside tolerance: drop the slow pill; the encouragement pill follows below.
+                hintSlowShown = false;
+                hidePaceHint();
+            }
+            if (wasOffPace) {
+                if (paceRecoveredAtMs < 0) paceRecoveredAtMs = now;
+                if (dev <= 0 && now - paceRecoveredAtMs >= 3000) {
+                    wasOffPace = false;
+                    hintSlowShown = false;
+                    paceRecoveredAtMs = -1;
+                    showPaceHint(getString(R.string.running_pace_hint_back), false, true);
+                } else {
+                    wasOffPace = true;
+                }
+            } else if (wasSlowHint) {
+                wasOffPace = true;
+                paceRecoveredAtMs = now;
+            }
+        }
+    }
+
+    private void showPaceHint(String text, boolean slow, boolean autoHide) {
+        if (binding == null) return;
+        final int token = ++paceHintToken;
+        binding.tvPaceHint.setText(text);
+        binding.tvPaceHint.setBackgroundResource(slow ? R.drawable.bg_badge_error : R.drawable.bg_badge_done);
+        binding.tvPaceHint.setTextColor(getResources().getColor(slow ? R.color.danger_ink : R.color.teal_deep, null));
+        binding.tvPaceHint.setVisibility(View.VISIBLE);
+        if (autoHide) {
+            binding.tvPaceHint.postDelayed(() -> {
+                if (binding != null && token == paceHintToken) binding.tvPaceHint.setVisibility(View.GONE);
+            }, 3000);
+        }
+    }
+
+    private void hidePaceHint() {
+        if (binding == null) return;
+        paceHintToken++;
+        binding.tvPaceHint.setVisibility(View.GONE);
+    }
+
     private void render(RunSnapshot s) {
         if (binding == null) return;
         if (s.state == RunState.IDLE) return; // service may still be starting; see onViewCreated timeout
@@ -214,6 +358,9 @@ public class RunningFragment extends Fragment {
             lp.width = Math.max(0, Math.round(widths * Math.min(1f, s.progress)));
             binding.progressFill.setLayoutParams(lp);
         });
+
+        // Plan segment + pace target hints
+        renderPlanHints(s, paused);
 
         // Map: only push when the track grew or the head actually moved (render fires ~3-4 Hz).
         if (map == null) return;

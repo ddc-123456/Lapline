@@ -90,6 +90,18 @@
                     android:textSize="13sp" />
             </LinearLayout>
 
+            <TextView
+                android:id="@+id/tv_segment"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:ellipsize="end"
+                android:fontFeatureSettings="tnum"
+                android:maxLines="1"
+                android:textColor="@color/ink"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="6dp"
@@ -140,6 +152,22 @@
             android:paddingEnd="12dp"
             android:paddingBottom="6dp"
             android:text="@string/running_paused"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tv_pace_hint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_badge_error"
+            android:paddingStart="12dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="6dp"
+            android:textColor="@color/danger_ink"
+            android:textSize="11sp"
+            android:textStyle="bold"
             android:visibility="gone" />
 
         <View
@@ -244,6 +272,16 @@
                         android:text="--'--&quot;"
                         android:textColor="@color/teal_deep"
                         android:textSize="22sp" />
+
+                    <TextView
+                        android:id="@+id/tv_pace_target"
+                        style="@style/Text.Lapline.Value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/ink_muted"
+                        android:textSize="11sp"
+                        android:visibility="gone" />
 
                     <TextView
                         style="@style/Text.Lapline.Label"

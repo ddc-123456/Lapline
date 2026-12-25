@@ -107,7 +107,20 @@ public class SetupFragment extends Fragment {
         binding.btnMinus.setOnClickListener(v -> step(-1));
         binding.btnPlus.setOnClickListener(v -> step(1));
         binding.btnStart.setOnClickListener(v -> onStartClicked());
+        binding.cardPlansEntry.setOnClickListener(v -> {
+            if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).showPlanList(true);
+        });
         render();
+        com.lapline.run.plan.PlanRepository.get(requireContext()).plans()
+                .observe(getViewLifecycleOwner(), this::renderPlanEntry);
+    }
+
+    private void renderPlanEntry(java.util.List<com.lapline.run.plan.TrainingPlan> plans) {
+        if (binding == null) return;
+        int count = plans == null ? 0 : plans.size();
+        binding.tvPlansSubtitle.setText(count > 0
+                ? getString(R.string.setup_plans_count, count)
+                : getString(R.string.setup_plans_empty));
     }
 
     @Override

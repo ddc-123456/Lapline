@@ -80,6 +80,7 @@ public final class RecordRepository {
         r.maxCadenceSpm = s.maxCadenceSpm;
         r.totalSteps = s.totalSteps;
         r.polyline = PolylineCodec.encode(s.track);
+        r.planName = s.planName;
 
         db.beginTransaction();
         try {

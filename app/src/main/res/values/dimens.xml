@@ -7,6 +7,7 @@
     <dimen name="radius_button">18dp</dimen>
     <dimen name="radius_pill">99dp</dimen>
     <dimen name="radius_stepper">50dp</dimen>
+    <dimen name="radius_field">14dp</dimen>
     <dimen name="button_height">56dp</dimen>
     <dimen name="dock_padding">18dp</dimen>
     <dimen name="text_hero">76sp</dimen>
@@ -18,4 +19,7 @@
     <dimen name="text_body">14sp</dimen>
     <dimen name="text_label">12sp</dimen>
     <dimen name="text_small">11sp</dimen>
+    <dimen name="text_preview_number">48sp</dimen>
+    <dimen name="text_input">15sp</dimen>
+    <dimen name="control_height">48dp</dimen>
 </resources>

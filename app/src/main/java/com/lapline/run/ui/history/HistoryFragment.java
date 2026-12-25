@@ -71,6 +71,12 @@ public class HistoryFragment extends Fragment {
             item.tvMetaDuration.setText(getString(R.string.history_meta_duration) + " " + Formatters.duration(r.durationMs));
             item.tvMetaPace.setText(getString(R.string.history_meta_pace) + " " + Formatters.pace(r.avgPaceSecPerKm));
             item.tvBadge.setVisibility(r.goalAchieved ? View.VISIBLE : View.GONE);
+            if (r.planName != null && !r.planName.trim().isEmpty()) {
+                item.tvPlanLine.setVisibility(View.VISIBLE);
+                item.tvPlanLine.setText(getString(R.string.record_plan_line, r.planName.trim()));
+            } else {
+                item.tvPlanLine.setVisibility(View.GONE);
+            }
 
             List<TrackPoint> points = PolylineCodec.decode(r.polyline);
             List<LatLng> track = new ArrayList<>();

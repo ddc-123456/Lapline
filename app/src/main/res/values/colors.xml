@@ -18,6 +18,10 @@
     <color name="scrim_06">#100E2A2E</color>
     <color name="scrim">#66000000</color>
     <color name="danger">#FFE8552E</color>
+    <color name="danger_ink">#FF9E3218</color>
+    <color name="ink_08">#140E2A2E</color>
+    <color name="teal_12">#1F0FA99A</color>
+    <color name="danger_12">#1FE8552E</color>
     <color name="white">#FFFFFFFF</color>
     <color name="on_primary">#FFFFFFFF</color>
     <color name="primary">#FF0E2A2E</color>

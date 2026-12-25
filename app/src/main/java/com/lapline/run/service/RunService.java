@@ -47,6 +47,8 @@ public final class RunService extends Service implements LocationListener, Senso
     public static final String ACTION_FINISH = "com.lapline.run.action.FINISH";
     public static final String EXTRA_TARGET_TYPE = "targetType";
     public static final String EXTRA_TARGET_VALUE = "targetValue";
+    public static final String EXTRA_PLAN_ID = "planId";
+    public static final String EXTRA_PLAN_JSON = "planJson";
 
     private static final String CHANNEL_ID = "run";
     private static final int NOTIFICATION_ID = 1001;
@@ -121,17 +123,27 @@ public final class RunService extends Service implements LocationListener, Senso
             stopSelf();
             return;
         }
-        String type = intent.getStringExtra(EXTRA_TARGET_TYPE);
-        double value = intent.getDoubleExtra(EXTRA_TARGET_VALUE, 0);
-        RunConfig config;
-        try {
-            config = new RunConfig(
-                    TargetType.valueOf(type == null ? TargetType.DISTANCE.name() : type), value,
-                    com.lapline.run.util.AppPrefs.announceIntervalM(this),
-                    com.lapline.run.util.AppPrefs.countdownThresholdsM(this));
-        } catch (IllegalArgumentException e) {
-            stopSelf();
-            return;
+        String planJson = intent.getStringExtra(EXTRA_PLAN_JSON);
+        RunConfig config = null;
+        if (planJson != null && !planJson.isEmpty()) {
+            try {
+                config = com.lapline.run.plan.PlanJson.parse(planJson).toRunConfig();
+            } catch (Exception e) {
+                config = null;
+            }
+        }
+        if (config == null) {
+            String type = intent.getStringExtra(EXTRA_TARGET_TYPE);
+            double value = intent.getDoubleExtra(EXTRA_TARGET_VALUE, 0);
+            try {
+                config = new RunConfig(
+                        TargetType.valueOf(type == null ? TargetType.DISTANCE.name() : type), value,
+                        com.lapline.run.util.AppPrefs.announceIntervalM(this),
+                        com.lapline.run.util.AppPrefs.countdownThresholdsM(this));
+            } catch (IllegalArgumentException e) {
+                stopSelf();
+                return;
+            }
         }
         handler.removeCallbacks(delayedStop);
         long now = System.currentTimeMillis();

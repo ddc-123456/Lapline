@@ -24,6 +24,16 @@ public final class RunSnapshot {
     public final double lastLng;
     public final List<TrackPoint> track;
     public final List<RunSplit> splits;
+    /** 0-based index of the current plan segment (0 when no segments). */
+    public final int segmentIndex;
+    /** Number of plan segments (1 when no segments). */
+    public final int segmentCount;
+    /** Target pace of the current segment in sec/km; <= 0 when the segment has no pace target. */
+    public final double segmentTargetPaceSecPerKm;
+    /** Name of the training plan in use, or null for a plain goal run. */
+    public final String planName;
+    /** Plan segments, empty for a plain goal run. */
+    public final List<PlanSegment> planSegments;
 
     public RunSnapshot(
             RunState state,
@@ -46,6 +56,69 @@ public final class RunSnapshot {
             double lastLng,
             List<TrackPoint> track,
             List<RunSplit> splits) {
+        this(state, elapsedMs, distanceM, currentPaceSecPerKm, avgPaceSecPerKm, currentSpeedMps,
+                cadenceSpm, avgCadenceSpm, maxCadenceSpm, totalSteps, goalType, goalValue,
+                progress, remaining, goalAchieved, gpsState, lastLat, lastLng, track, splits,
+                0, 1, -1, null);
+    }
+
+    public RunSnapshot(
+            RunState state,
+            long elapsedMs,
+            double distanceM,
+            double currentPaceSecPerKm,
+            double avgPaceSecPerKm,
+            float currentSpeedMps,
+            int cadenceSpm,
+            int avgCadenceSpm,
+            int maxCadenceSpm,
+            int totalSteps,
+            TargetType goalType,
+            double goalValue,
+            float progress,
+            double remaining,
+            boolean goalAchieved,
+            GpsState gpsState,
+            double lastLat,
+            double lastLng,
+            List<TrackPoint> track,
+            List<RunSplit> splits,
+            int segmentIndex,
+            int segmentCount,
+            double segmentTargetPaceSecPerKm,
+            String planName) {
+        this(state, elapsedMs, distanceM, currentPaceSecPerKm, avgPaceSecPerKm, currentSpeedMps,
+                cadenceSpm, avgCadenceSpm, maxCadenceSpm, totalSteps, goalType, goalValue,
+                progress, remaining, goalAchieved, gpsState, lastLat, lastLng, track, splits,
+                segmentIndex, segmentCount, segmentTargetPaceSecPerKm, planName, null);
+    }
+
+    public RunSnapshot(
+            RunState state,
+            long elapsedMs,
+            double distanceM,
+            double currentPaceSecPerKm,
+            double avgPaceSecPerKm,
+            float currentSpeedMps,
+            int cadenceSpm,
+            int avgCadenceSpm,
+            int maxCadenceSpm,
+            int totalSteps,
+            TargetType goalType,
+            double goalValue,
+            float progress,
+            double remaining,
+            boolean goalAchieved,
+            GpsState gpsState,
+            double lastLat,
+            double lastLng,
+            List<TrackPoint> track,
+            List<RunSplit> splits,
+            int segmentIndex,
+            int segmentCount,
+            double segmentTargetPaceSecPerKm,
+            String planName,
+            List<PlanSegment> planSegments) {
         this.state = state;
         this.elapsedMs = elapsedMs;
         this.distanceM = distanceM;
@@ -66,5 +139,11 @@ public final class RunSnapshot {
         this.lastLng = lastLng;
         this.track = Collections.unmodifiableList(track);
         this.splits = Collections.unmodifiableList(splits);
+        this.segmentIndex = segmentIndex;
+        this.segmentCount = segmentCount;
+        this.segmentTargetPaceSecPerKm = segmentTargetPaceSecPerKm;
+        this.planName = planName;
+        this.planSegments = planSegments == null
+                ? Collections.emptyList() : Collections.unmodifiableList(planSegments);
     }
 }

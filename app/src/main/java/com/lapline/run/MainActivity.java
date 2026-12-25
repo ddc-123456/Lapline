@@ -20,6 +20,11 @@ import com.lapline.run.service.RunController;
 import com.lapline.run.ui.detail.DetailFragment;
 import com.lapline.run.ui.detail.FullMapFragment;
 import com.lapline.run.ui.history.HistoryFragment;
+import com.lapline.run.ui.plan.AiSettingsFragment;
+import com.lapline.run.ui.plan.PlanCreateFragment;
+import com.lapline.run.ui.plan.PlanEditFragment;
+import com.lapline.run.ui.plan.PlanListFragment;
+import com.lapline.run.ui.plan.PlanPreviewFragment;
 import com.lapline.run.ui.running.RunningFragment;
 import com.lapline.run.ui.settings.SettingsFragment;
 import com.lapline.run.ui.setup.SetupFragment;
@@ -31,6 +36,13 @@ public class MainActivity extends AppCompatActivity {
     private static final int TAB_HISTORY = 1;
     private static final int TAB_SETTINGS = 2;
     private static final int TAB_NONE = -1;
+
+    public static final String EDIT_NEW = "new";
+    public static final String EDIT_EXISTING = "existing";
+    public static final String EDIT_PREVIEW = "preview";
+    public static final String EDIT_FROM_LIST = "list";
+    public static final String EDIT_FROM_CREATE = "create";
+    public static final String EDIT_FROM_PREVIEW = "preview";
 
     private ActivityMainBinding binding;
     private int currentTab = TAB_SETUP;
@@ -137,6 +149,63 @@ public class MainActivity extends AppCompatActivity {
         setNav(false, TAB_NONE);
     }
 
+    public void showPlanList(boolean forward) {
+        replace(new PlanListFragment(), "plan_list", forward);
+        currentTab = TAB_NONE;
+        setNav(false, TAB_NONE);
+    }
+
+    public void showPlanCreate() {
+        showPlanCreate(true);
+    }
+
+    public void showPlanCreate(boolean forward) {
+        replace(new PlanCreateFragment(), "plan_create", forward);
+        currentTab = TAB_NONE;
+        setNav(false, TAB_NONE);
+    }
+
+    public void showPlanPreview() {
+        showPlanPreview(true);
+    }
+
+    public void showPlanPreview(boolean forward) {
+        replace(new PlanPreviewFragment(), "plan_preview", forward);
+        currentTab = TAB_NONE;
+        setNav(false, TAB_NONE);
+    }
+
+    public void showPlanEdit(String mode, long planId, String origin) {
+        replace(PlanEditFragment.newInstance(mode, planId, origin), "plan_edit", true);
+        currentTab = TAB_NONE;
+        setNav(false, TAB_NONE);
+    }
+
+    public void showAiSettings(String origin) {
+        replace(AiSettingsFragment.newInstance(origin), "ai_settings", true);
+        currentTab = TAB_NONE;
+        setNav(false, TAB_NONE);
+    }
+
+
+    public void aiSettingsBack(String origin) {
+        if (AiSettingsFragment.ORIGIN_PLAN_LIST.equals(origin)) {
+            showPlanList(false);
+        } else if (AiSettingsFragment.ORIGIN_CREATE.equals(origin)) {
+            replace(new PlanCreateFragment(), "plan_create", false);
+            currentTab = TAB_NONE;
+            setNav(false, TAB_NONE);
+        } else if (AiSettingsFragment.ORIGIN_PREVIEW.equals(origin)) {
+            replace(new PlanPreviewFragment(), "plan_preview", false);
+            currentTab = TAB_NONE;
+            setNav(false, TAB_NONE);
+        } else {
+            replace(new SettingsFragment(), "settings", false);
+            currentTab = TAB_SETTINGS;
+            setNav(true, TAB_SETTINGS);
+        }
+    }
+
     /** forward=true: new page slides in from the right; false: slides in from the left. */
     private void replace(Fragment fragment, String tag, boolean forward) {
         FragmentTransaction tx = getSupportFragmentManager().beginTransaction();
@@ -198,6 +267,26 @@ public class MainActivity extends AppCompatActivity {
                     replace(new HistoryFragment(), "history", false);
                     currentTab = TAB_HISTORY;
                     setNav(true, TAB_HISTORY);
+                    return;
+                }
+                if (current instanceof PlanListFragment) {
+                    showSetup(false);
+                    return;
+                }
+                if (current instanceof PlanCreateFragment) {
+                    if (((PlanCreateFragment) current).handleBackKey()) return;
+                    return;
+                }
+                if (current instanceof PlanPreviewFragment) {
+                    if (((PlanPreviewFragment) current).handleBackKey()) return;
+                    return;
+                }
+                if (current instanceof PlanEditFragment) {
+                    if (((PlanEditFragment) current).handleBackKey()) return;
+                    return;
+                }
+                if (current instanceof AiSettingsFragment) {
+                    if (((AiSettingsFragment) current).handleBackKey()) return;
                     return;
                 }
                 if (current instanceof HistoryFragment || current instanceof SettingsFragment) {

@@ -94,6 +94,12 @@ public class DetailFragment extends Fragment {
         SimpleDateFormat fmt = new SimpleDateFormat("yyyy年M月d日 HH:mm", Locale.CHINA);
         binding.tvDate.setText(fmt.format(new Date(r.startTimeMs)));
         binding.tvGoalLine.setText(getString(R.string.detail_outdoor_goal, targetText(r)));
+        if (r.planName != null && !r.planName.trim().isEmpty()) {
+            binding.tvPlanLine.setVisibility(View.VISIBLE);
+            binding.tvPlanLine.setText(getString(R.string.record_plan_line, r.planName.trim()));
+        } else {
+            binding.tvPlanLine.setVisibility(View.GONE);
+        }
         binding.tvDistance.setText(Formatters.distanceKm(r.distanceM));
         binding.tvDuration.setText(Formatters.duration(r.durationMs));
         binding.tvAvgPace.setText(Formatters.pace(r.avgPaceSecPerKm));
