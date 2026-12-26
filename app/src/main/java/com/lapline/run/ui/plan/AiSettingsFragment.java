@@ -106,8 +106,15 @@ public class AiSettingsFragment extends Fragment {
 
         // Manual model choice from dropdown sets the field and hides the dropdown.
         binding.acModel.setOnItemClickListener((parent, v, position, id) -> {
-            binding.acModel.setText(fetchedModels.get(position), false);
+            Object item = parent.getItemAtPosition(position);
+            if (item == null) return;
+            binding.acModel.setText(item.toString(), false);
             binding.acModel.setSelection(binding.acModel.getText().length());
+        });
+        // AutoCompleteTextView only opens its list while typing; a plain tap must open it too.
+        binding.acModel.setOnClickListener(v -> showModelDropdown());
+        binding.acModel.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) showModelDropdown();
         });
         if (savedInstanceState != null) {
             protocol = savedInstanceState.getString("protocol", protocol);
@@ -261,11 +268,8 @@ public class AiSettingsFragment extends Fragment {
                 binding.btnFetchModels.setEnabled(true);
                 binding.pbFetch.setVisibility(View.GONE);
                 fetchedModels = new ArrayList<>(value);
-                ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(),
-                        android.R.layout.simple_dropdown_item_1line, fetchedModels);
-                binding.acModel.setAdapter(adapter);
-                binding.acModel.setThreshold(0);
                 showFetchState(getString(R.string.ai_model_fetched, fetchedModels.size()), false);
+                binding.acModel.post(() -> showModelDropdown());
             }
 
             @Override
@@ -284,6 +288,16 @@ public class AiSettingsFragment extends Fragment {
         binding.tvFetchState.setVisibility(View.VISIBLE);
         binding.tvFetchState.setText(text);
         binding.tvFetchState.setTextColor(getResources().getColor(error ? R.color.danger_ink : R.color.teal_deep, null));
+    }
+
+    private void showModelDropdown() {
+        if (binding == null || fetchedModels.isEmpty()) return;
+        // Fresh adapter each time so a previous typed filter never hides models from the list.
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(),
+                android.R.layout.simple_dropdown_item_1line, new ArrayList<>(fetchedModels));
+        binding.acModel.setAdapter(adapter);
+        binding.acModel.setThreshold(0);
+        binding.acModel.showDropDown();
     }
 
     private void testConnection() {
