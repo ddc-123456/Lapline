@@ -45,6 +45,7 @@ public class AiSettingsFragment extends Fragment {
     private boolean testing;
     private boolean attemptedSave;
     private List<String> fetchedModels = new ArrayList<>();
+    private String loadedModelSource;
 
     public static AiSettingsFragment newInstance(String origin) {
         AiSettingsFragment f = new AiSettingsFragment();
@@ -120,12 +121,71 @@ public class AiSettingsFragment extends Fragment {
             protocol = savedInstanceState.getString("protocol", protocol);
             renderProtocol();
         }
+        syncModelOptions();
         updateSaveButton();
     }
 
     private void onFieldsChanged() {
+        syncModelOptions();
         updateStatusBadge();
         updateSaveButton();
+    }
+
+    private String modelSource() {
+        String url = text(binding.etBaseUrl);
+        while (url.endsWith("/")) url = url.substring(0, url.length() - 1);
+        return protocol + "|" + url;
+    }
+
+    /** Loads the previously fetched model list for the current protocol + base URL, if any. */
+    private void syncModelOptions() {
+        if (binding == null) return;
+        String src = modelSource();
+        if (src.equals(loadedModelSource)) return;
+        loadedModelSource = src;
+        fetchedModels = new ArrayList<>(AppPrefs.aiModelList(requireContext(), src));
+        // Drop any adapter built for the previous source so typing never filters stale models.
+        binding.acModel.setAdapter(null);
+        if (fetchedModels.isEmpty()) {
+            if (!fetching) binding.tvFetchState.setVisibility(View.GONE);
+        } else if (!fetching) {
+            showFetchState(getString(R.string.ai_model_saved, fetchedModels.size()), false);
+        }
+        renderModelOptions();
+    }
+
+    private void renderModelOptions() {
+        if (binding == null) return;
+        binding.layoutModelOptions.removeAllViews();
+        if (fetchedModels.isEmpty()) {
+            binding.layoutModelOptions.setVisibility(View.GONE);
+            return;
+        }
+        binding.layoutModelOptions.setVisibility(View.VISIBLE);
+        String current = text(binding.acModel);
+        float d = getResources().getDisplayMetrics().density;
+        for (String name : fetchedModels) {
+            android.widget.TextView chip = new android.widget.TextView(requireContext());
+            chip.setText(name);
+            chip.setGravity(android.view.Gravity.CENTER);
+            chip.setTextSize(13);
+            chip.setTypeface(null, android.graphics.Typeface.BOLD);
+            chip.setPadding(Math.round(12 * d), Math.round(8 * d), Math.round(12 * d), Math.round(8 * d));
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMarginEnd(Math.round(8 * d));
+            chip.setLayoutParams(lp);
+            boolean selected = name.equals(current);
+            chip.setBackgroundResource(selected ? R.drawable.bg_preset_on : R.drawable.bg_preset);
+            chip.setTextColor(getResources().getColor(selected ? R.color.white : R.color.ink, null));
+            chip.setOnClickListener(x -> {
+                binding.acModel.dismissDropDown();
+                binding.acModel.setText(name, false);
+                binding.acModel.setSelection(binding.acModel.getText().length());
+                renderModelOptions();
+            });
+            binding.layoutModelOptions.addView(chip);
+        }
     }
 
     private void selectProtocol(String p) {
@@ -254,6 +314,7 @@ public class AiSettingsFragment extends Fragment {
             return;
         }
         AiSettings s = currentSettings();
+        final String source = modelSource();
         fetching = true;
         binding.btnFetchModels.setText(R.string.ai_model_fetching);
         binding.btnFetchModels.setEnabled(false);
@@ -267,9 +328,19 @@ public class AiSettingsFragment extends Fragment {
                 binding.btnFetchModels.setText(R.string.ai_model_fetch);
                 binding.btnFetchModels.setEnabled(true);
                 binding.pbFetch.setVisibility(View.GONE);
-                fetchedModels = new ArrayList<>(value);
+                List<String> models = new ArrayList<>(value);
+                AppPrefs.setAiModelList(requireContext(), source, models);
+                // Fields changed while the request was in flight: keep the cache, leave the current view alone.
+                if (!source.equals(modelSource())) {
+                    if (fetchedModels.isEmpty()) binding.tvFetchState.setVisibility(View.GONE);
+                    else showFetchState(getString(R.string.ai_model_saved, fetchedModels.size()), false);
+                    return;
+                }
+                fetchedModels = models;
+                loadedModelSource = source;
+                binding.acModel.setAdapter(null);
+                renderModelOptions();
                 showFetchState(getString(R.string.ai_model_fetched, fetchedModels.size()), false);
-                binding.acModel.post(() -> showModelDropdown());
             }
 
             @Override
@@ -412,6 +483,8 @@ public class AiSettingsFragment extends Fragment {
         if (testCall != null) { testCall.cancel(); testCall = null; }
         fetching = false;
         testing = false;
+        // The view is rebuilt on rotation; force syncModelOptions to re-render the saved list next time.
+        loadedModelSource = null;
         super.onDestroyView();
         binding = null;
     }

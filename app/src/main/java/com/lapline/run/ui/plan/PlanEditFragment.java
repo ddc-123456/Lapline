@@ -92,11 +92,6 @@ public class PlanEditFragment extends Fragment {
         binding.btnAddSegment.setOnClickListener(v -> addSegment());
         binding.btnSave.setOnClickListener(v -> save());
         binding.rowDelete.setOnClickListener(v -> confirmDelete());
-        binding.rgAnnounceInterval.setOnCheckedChangeListener((g, id) -> {
-            if (loading || plan == null) return;
-            plan.announceIntervalM = id == R.id.rb_interval_500m ? 500.0 : 1000.0;
-            markDirty();
-        });
         bindCountdown(binding.swCd500, 500);
         bindCountdown(binding.swCd400, 400);
         bindCountdown(binding.swCd300, 300);
@@ -192,14 +187,49 @@ public class PlanEditFragment extends Fragment {
         binding.etTarget.setText(dist
                 ? formatSegmentInput(plan.targetValue)
                 : String.valueOf(Math.round(plan.targetValue / 60.0)));
-        if (plan.announceIntervalM <= 750) binding.rgAnnounceInterval.check(R.id.rb_interval_500m);
-        else binding.rgAnnounceInterval.check(R.id.rb_interval_1km);
+        renderIntervalOptions();
         syncCountdownSwitches();
         loading = false;
 
         renderTypeSegment();
         renderSegments();
         refreshValidation();
+    }
+
+    private void renderIntervalOptions() {
+        if (binding == null || plan == null) return;
+        binding.layoutIntervalOptions.removeAllViews();
+        List<Double> values = new ArrayList<>();
+        for (double v : PlanFormatters.INTERVAL_PRESETS) values.add(v);
+        if (!PlanFormatters.isPresetInterval(plan.announceIntervalM)) values.add(plan.announceIntervalM);
+        for (double v : values) {
+            TextView chip = new TextView(requireContext());
+            chip.setText(PlanFormatters.intervalLabel(v));
+            chip.setGravity(android.view.Gravity.CENTER);
+            chip.setTextSize(13);
+            chip.setTypeface(null, android.graphics.Typeface.BOLD);
+            int padH = dp(12);
+            int padV = dp(8);
+            chip.setPadding(padH, padV, padH, padV);
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMarginEnd(dp(8));
+            chip.setLayoutParams(lp);
+            boolean selected = PlanFormatters.sameInterval(v, plan.announceIntervalM);
+            chip.setBackgroundResource(selected ? R.drawable.bg_preset_on : R.drawable.bg_preset);
+            chip.setTextColor(getResources().getColor(selected ? R.color.white : R.color.ink, null));
+            chip.setOnClickListener(x -> {
+                if (plan == null) return;
+                plan.announceIntervalM = v;
+                markDirty();
+                renderIntervalOptions();
+            });
+            binding.layoutIntervalOptions.addView(chip);
+        }
+    }
+
+    private int dp(int v) {
+        return Math.round(getResources().getDisplayMetrics().density * v);
     }
 
     private void syncCountdownSwitches() {

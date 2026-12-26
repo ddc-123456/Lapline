@@ -323,39 +323,30 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
+                        android:orientation="vertical"
                         android:paddingTop="4dp"
                         android:paddingBottom="4dp">
 
                         <TextView
-                            android:layout_width="0dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
                             android:text="@string/settings_announce_interval_title"
                             android:textColor="@color/ink"
                             android:textSize="14sp" />
 
-                        <RadioGroup
-                            android:id="@+id/rg_announce_interval"
-                            android:layout_width="wrap_content"
+                        <HorizontalScrollView
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="horizontal">
+                            android:layout_marginTop="8dp"
+                            android:clipToPadding="false"
+                            android:scrollbars="none">
 
-                            <RadioButton
-                                android:id="@+id/rb_interval_1km"
+                            <LinearLayout
+                                android:id="@+id/layout_interval_options"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="@string/settings_announce_interval_1km"
-                                android:textSize="12sp" />
-
-                            <RadioButton
-                                android:id="@+id/rb_interval_500m"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/settings_announce_interval_500m"
-                                android:textSize="12sp" />
-                        </RadioGroup>
+                                android:orientation="horizontal" />
+                        </HorizontalScrollView>
                     </LinearLayout>
 
                     <View

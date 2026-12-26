@@ -187,7 +187,8 @@
     <string name="ai_model_fetch">一键拉取模型</string>
     <string name="ai_model_fetching">拉取中…</string>
     <string name="ai_model_fetch_retry">重试</string>
-    <string name="ai_model_fetched">已拉取 %1$d 个模型，点模型框选择</string>
+    <string name="ai_model_fetched">已拉取 %1$d 个模型，点模型框或下方选择</string>
+    <string name="ai_model_saved">已保存 %1$d 个模型，点模型框或下方选择</string>
     <string name="ai_model_fetch_failed">拉取失败：%1$s</string>
     <string name="ai_model_need_config">请先填写 Base URL 和 API Key</string>
     <string name="ai_test_caption">连接测试</string>

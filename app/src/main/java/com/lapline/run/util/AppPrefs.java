@@ -45,11 +45,18 @@ public final class AppPrefs {
     }
 
     public static double announceIntervalM(Context c) {
-        return "500".equals(sp(c).getString("announce_interval", "1000")) ? 500.0 : 1000.0;
+        String raw = sp(c).getString("announce_interval", "1000");
+        try {
+            double v = Double.parseDouble(raw == null ? "" : raw.trim());
+            return (v >= 100 && v <= 5000) ? v : 1000.0;
+        } catch (NumberFormatException e) {
+            return 1000.0;
+        }
     }
 
     public static void setAnnounceIntervalM(Context c, double meters) {
-        sp(c).edit().putString("announce_interval", meters <= 750 ? "500" : "1000").apply();
+        double v = Math.max(100, Math.min(5000, meters));
+        sp(c).edit().putString("announce_interval", String.valueOf(v)).apply();
     }
 
     private static final String KEY_COUNTDOWN = "countdown_thresholds";
@@ -128,6 +135,42 @@ public final class AppPrefs {
     public static String effectiveTencentKey(Context c) {
         String saved = savedTencentKey(c);
         return saved.isEmpty() ? defaultTencentKey(c) : saved;
+    }
+
+    // ---- AI fetched model list (last fetch, keyed by protocol + base URL so the dropdown works without re-fetching) ----
+
+    private static final String KEY_AI_MODELS_SRC = "ai_model_list_source";
+    private static final String KEY_AI_MODELS = "ai_model_list";
+
+    public static void setAiModelList(Context c, String source, java.util.List<String> models) {
+        StringBuilder sb = new StringBuilder();
+        if (models != null) {
+            for (String m : models) {
+                if (m == null) continue;
+                String t = m.trim();
+                if (t.isEmpty()) continue;
+                if (sb.length() > 0) sb.append('\n');
+                sb.append(t);
+            }
+        }
+        sp(c).edit()
+                .putString(KEY_AI_MODELS_SRC, source == null ? "" : source)
+                .putString(KEY_AI_MODELS, sb.toString())
+                .apply();
+    }
+
+    public static java.util.List<String> aiModelList(Context c, String source) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (source == null) return out;
+        String src = sp(c).getString(KEY_AI_MODELS_SRC, "");
+        if (!source.equals(src)) return out;
+        String raw = sp(c).getString(KEY_AI_MODELS, "");
+        if (raw == null) return out;
+        for (String s : raw.split("\n")) {
+            String t = s.trim();
+            if (!t.isEmpty()) out.add(t);
+        }
+        return out;
     }
 
     // ---- AI plan assistant settings (stored locally only) ----

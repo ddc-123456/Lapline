@@ -19,7 +19,7 @@ public final class RunConfig {
 
     public final TargetType targetType;
     public final double targetValue;
-    /** Distance between progress announcements: 1000 m (每公里) or 500 m (每半公里). */
+    /** Distance between progress announcements in metres (100–5000; e.g. 1000, 500, 333.33, 200, 100). */
     public final double announceIntervalM;
     /** Remaining-distance thresholds (metres) announced in the final kilometre. */
     public final int[] countdownThresholdsM;

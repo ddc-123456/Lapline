@@ -70,8 +70,37 @@ public final class PlanFormatters {
         return sb.toString();
     }
 
+    /** Preset announce intervals in metres: every 1 km, 500 m, 1/3 km, 200 m, 100 m. */
+    public static final double[] INTERVAL_PRESETS = {1000.0, 500.0, 1000.0 / 3.0, 200.0, 100.0};
+
+    /** Tolerance (metres) for treating a value as matching a preset / label bucket. */
+    public static final double INTERVAL_EPS = 5.0;
+
+    /** True when the value matches one of {@link #INTERVAL_PRESETS}. */
+    public static boolean isPresetInterval(double intervalM) {
+        for (double v : INTERVAL_PRESETS) {
+            if (Math.abs(v - intervalM) < INTERVAL_EPS) return true;
+        }
+        return false;
+    }
+
+    /** True when two intervals render to the same label (e.g. 333 and 333.33 are both "每 1/3 公里"). */
+    public static boolean sameInterval(double a, double b) {
+        return intervalLabel(a).equals(intervalLabel(b));
+    }
+
     public static String intervalLabel(double intervalM) {
-        return intervalM <= 750 ? "每半公里" : "每公里";
+        if (intervalM <= 0) return "每公里";
+        if (Math.abs(intervalM - 1000) < INTERVAL_EPS) return "每公里";
+        if (Math.abs(intervalM - 500) < INTERVAL_EPS) return "每半公里";
+        if (Math.abs(intervalM - 1000.0 / 3.0) < INTERVAL_EPS) return "每 1/3 公里";
+        if (intervalM >= 1000) {
+            double rem = intervalM % 1000;
+            if (rem < INTERVAL_EPS || 1000 - rem < INTERVAL_EPS) {
+                return "每 " + Math.round(intervalM / 1000.0) + " 公里";
+            }
+        }
+        return "每 " + Math.round(intervalM) + " 米";
     }
 
     public static String countdownLabel(int[] thresholds) {

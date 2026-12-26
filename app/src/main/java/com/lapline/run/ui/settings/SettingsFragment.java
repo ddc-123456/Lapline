@@ -12,6 +12,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Toast;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
@@ -79,11 +82,7 @@ public class SettingsFragment extends Fragment {
         bindCountdown(binding.swCd200, 200);
         bindCountdown(binding.swCd100, 100);
 
-        binding.rgAnnounceInterval.check(AppPrefs.announceIntervalM(requireContext()) <= 750
-                ? R.id.rb_interval_500m : R.id.rb_interval_1km);
-        binding.rgAnnounceInterval.setOnCheckedChangeListener((group, checkedId) ->
-                AppPrefs.setAnnounceIntervalM(requireContext(),
-                        checkedId == R.id.rb_interval_500m ? 500.0 : 1000.0));
+        renderIntervalOptions();
 
         binding.rowTestVoice.setOnClickListener(v -> testVoice());
         binding.rowLocationPerm.setOnClickListener(v -> openAppSettings());
@@ -116,6 +115,36 @@ public class SettingsFragment extends Fragment {
         super.onResume();
         refreshPermissions();
         refreshAiStatus();
+    }
+
+    private void renderIntervalOptions() {
+        if (binding == null) return;
+        binding.layoutIntervalOptions.removeAllViews();
+        double current = AppPrefs.announceIntervalM(requireContext());
+        List<Double> values = new ArrayList<>();
+        for (double v : com.lapline.run.plan.PlanFormatters.INTERVAL_PRESETS) values.add(v);
+        if (!com.lapline.run.plan.PlanFormatters.isPresetInterval(current)) values.add(current);
+        float d = getResources().getDisplayMetrics().density;
+        for (double v : values) {
+            android.widget.TextView chip = new android.widget.TextView(requireContext());
+            chip.setText(com.lapline.run.plan.PlanFormatters.intervalLabel(v));
+            chip.setGravity(android.view.Gravity.CENTER);
+            chip.setTextSize(13);
+            chip.setTypeface(null, android.graphics.Typeface.BOLD);
+            chip.setPadding(Math.round(12 * d), Math.round(8 * d), Math.round(12 * d), Math.round(8 * d));
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMarginEnd(Math.round(8 * d));
+            chip.setLayoutParams(lp);
+            boolean selected = com.lapline.run.plan.PlanFormatters.sameInterval(v, current);
+            chip.setBackgroundResource(selected ? R.drawable.bg_preset_on : R.drawable.bg_preset);
+            chip.setTextColor(getResources().getColor(selected ? R.color.white : R.color.ink, null));
+            chip.setOnClickListener(x -> {
+                AppPrefs.setAnnounceIntervalM(requireContext(), v);
+                renderIntervalOptions();
+            });
+            binding.layoutIntervalOptions.addView(chip);
+        }
     }
 
     private void bindCountdown(android.widget.Switch sw, int thresholdM) {
