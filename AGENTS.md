@@ -41,5 +41,6 @@
 - 本机环境：Android Studio `D:\dev\AndroidStudio`（内置 JBR JDK 25）；SDK `D:\dev\AndroidSdk`；adb `D:\dev\AndroidSdk\platform-tools\adb.exe`；Gradle 通过项目内 `./gradlew`，`JAVA_HOME` 需指向 `D:\dev\AndroidStudio\jbr`。
 - 敏感配置：`local.properties`（不入库）存放 `sdk.dir` 与 `TENCENT_MAP_KEY`；模板为 `local.properties.example`。
 - 常用命令：`./gradlew :app:assembleDebug`、`./gradlew :app:testDebugUnitTest`、`adb install -r app/build/outputs/apk/debug/app-debug.apk`。
+- CI：GitHub Actions `.github/workflows/ci.yml`，在 PR 与 push 到 `master` 时运行单测与 debug 构建；PR 模板 `.github/pull_request_template.md`。CI 中无 `local.properties`，`TENCENT_MAP_KEY` 为空（走 `GridMapView` 回退）。
 - 腾讯地图调试签名 SHA1：`12:0C:04:5D:64:D1:38:5A:27:61:10:F1:BF:C9:FC:39:4F:BF:EF:06`（`~/.android/debug.keystore`）。
 - oil-ui skill 已装在项目内 `.kimi-code/skills/oil-ui/`（版本 0.38.0，从 GitHub zip 手动安装）；仅本项目可用。
