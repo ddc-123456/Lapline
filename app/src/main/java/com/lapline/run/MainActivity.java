@@ -254,7 +254,10 @@ public class MainActivity extends AppCompatActivity {
             public void handleOnBackPressed() {
                 Fragment current = getSupportFragmentManager().findFragmentById(R.id.container);
                 if (current instanceof RunningFragment) {
-                    if (RunController.get().isRunning()) return;
+                    if (RunController.get().isRunning()) {
+                        ((RunningFragment) current).handleBackKey();
+                        return;
+                    }
                     showSetup(false);
                     return;
                 }

@@ -62,10 +62,20 @@ public final class RunService extends Service implements LocationListener, Senso
     private boolean locationRegistered;
     private boolean sensorRegistered;
 
+    private static final long READY_TIMEOUT_MS = 15 * 60 * 1000L;
+    private long readySinceMs;
+
     private final Runnable ticker = new Runnable() {
         @Override
         public void run() {
             long now = System.currentTimeMillis();
+            RunSnapshot snap = controller.snapshot(now);
+            if (snap.state == RunState.PAUSED && !snap.started && readySinceMs > 0
+                    && now - readySinceMs >= READY_TIMEOUT_MS) {
+                // Left on the ready screen for too long: drop the session quietly.
+                handleFinish();
+                return;
+            }
             List<Announcement> announcements = controller.onTick(now);
             speakAll(announcements);
             updateNotification();
@@ -148,6 +158,7 @@ public final class RunService extends Service implements LocationListener, Senso
         handler.removeCallbacks(delayedStop);
         long now = System.currentTimeMillis();
         controller.start(config, now);
+        readySinceMs = now;
         speakAll(controller.drainAnnouncements());
         startForegroundCompat();
         startLocation();
@@ -182,7 +193,17 @@ public final class RunService extends Service implements LocationListener, Senso
         }
         handler.removeCallbacks(ticker);
         handler.removeCallbacks(delayedStop);
+        readySinceMs = 0;
         long now = System.currentTimeMillis();
+        if (!controller.snapshot(now).started) {
+            // Left the ready screen without starting: no empty record, no finish summary.
+            controller.finish(now);
+            stopLocation();
+            stopSensor();
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            stopSelf();
+            return;
+        }
         RunSnapshot snap = controller.finish(now);
         // Speak FINISH_SUMMARY (and anything still pending) exactly once.
         speakAll(controller.drainAnnouncements());
@@ -311,6 +332,7 @@ public final class RunService extends Service implements LocationListener, Senso
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         boolean paused = snap.state == RunState.PAUSED;
+        boolean ready = paused && !snap.started;
         String action = paused ? ACTION_RESUME : ACTION_PAUSE;
         PendingIntent toggle = PendingIntent.getService(this, 1,
                 new Intent(this, RunService.class).setAction(action),
@@ -319,18 +341,21 @@ public final class RunService extends Service implements LocationListener, Senso
                 new Intent(this, RunService.class).setAction(ACTION_FINISH),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        String text = Formatters.distanceKm(snap.distanceM) + " 公里 · "
+        String text = ready ? "点我开始跑步"
+                : Formatters.distanceKm(snap.distanceM) + " 公里 · "
                 + Formatters.duration(snap.elapsedMs) + " · 配速 "
                 + Formatters.pace(snap.currentPaceSecPerKm);
+        String title = ready ? "准备开始 · 目标跑" : paused ? "已暂停 · 目标跑" : "正在跑步";
+        String toggleLabel = paused ? (ready ? "开始" : "继续") : "暂停";
 
         return new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(paused ? "已暂停 · 目标跑" : "正在跑步")
+                .setContentTitle(title)
                 .setContentText(text)
                 .setContentIntent(content)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
-                .addAction(0, paused ? "继续" : "暂停", toggle)
+                .addAction(0, toggleLabel, toggle)
                 .addAction(0, "结束", finish)
                 .build();
     }

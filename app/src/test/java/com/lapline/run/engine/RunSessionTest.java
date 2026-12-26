@@ -29,6 +29,138 @@ public class RunSessionTest {
     }
 
     @Test
+    public void prepareStaysPausedUntilFirstResume() {
+        RunSession s = new RunSession();
+        s.prepare(RunConfig.distanceKm(5), 1000);
+        assertTrue(s.drainPending().isEmpty());
+        RunSnapshot ready = s.snapshot(5000);
+        assertEquals(RunState.PAUSED, ready.state);
+        assertFalse(ready.started);
+        assertEquals(0, ready.elapsedMs);
+        // Fixes and steps before the first resume must not record anything.
+        s.onLocation(at(10, 2000), 2000);
+        s.onSteps(5, 2000);
+        s.onTick(3000);
+        assertEquals(0.0, s.snapshot(5000).distanceM, 0.0);
+        assertEquals(0, s.snapshot(5000).totalSteps);
+        assertTrue(s.drainPending().isEmpty());
+
+        s.resume(10000);
+        List<Announcement> out = s.drainPending();
+        assertEquals(1, out.size());
+        assertEquals(AnnouncementKind.START, out.get(0).kind);
+        RunSnapshot running = s.snapshot(12000);
+        assertEquals(RunState.RUNNING, running.state);
+        assertTrue(running.started);
+        assertEquals(2000, running.elapsedMs);
+        s.onLocation(at(0, 11000), 11000);
+        s.onLocation(at(5, 12000), 12000);
+        assertEquals(5.0, s.snapshot(12000).distanceM, 0.05);
+    }
+
+    @Test
+    public void readyStateLocksGpsWithoutRecording() {
+        RunSession s = new RunSession();
+        s.prepare(RunConfig.distanceKm(5), 1000);
+        s.onLocation(new TrackPoint(LAT0, LNG0, 5f, 2000, 0f), 2000);
+        RunSnapshot snap = s.snapshot(2000);
+        assertEquals(GpsState.OK, snap.gpsState);
+        assertFalse(snap.started);
+        assertEquals(0.0, snap.distanceM, 0.0);
+        assertTrue(snap.track.isEmpty());
+        assertTrue(s.drainPending().isEmpty());
+        // The first fix after 开始 is only the origin, so standing still in ready adds no distance.
+        s.resume(5000);
+        s.drainPending();
+        s.onLocation(at(3, 6000), 6000);
+        assertEquals(0.0, s.snapshot(6000).distanceM, 0.0);
+        s.onLocation(at(8, 7000), 7000);
+        assertEquals(5.0, s.snapshot(7000).distanceM, 0.05);
+    }
+
+    @Test
+    public void prepareAfterPreviousRunResetsStarted() {
+        RunSession s = new RunSession();
+        s.start(RunConfig.distanceKm(5), 0);
+        s.resume(0);
+        s.pause(1000);
+        assertTrue(s.hasStarted());
+        s.prepare(RunConfig.distanceKm(5), 2000);
+        assertFalse(s.hasStarted());
+        RunSnapshot snap = s.snapshot(3000);
+        assertEquals(RunState.PAUSED, snap.state);
+        assertFalse(snap.started);
+        assertEquals(0, snap.elapsedMs);
+        assertEquals(0.0, snap.distanceM, 0.0);
+        assertTrue(s.drainPending().isEmpty());
+    }
+
+    @Test
+    public void planAnnouncementsStartOnFirstResume() {
+        RunSession s = new RunSession();
+        s.prepare(new RunConfig(TargetType.DISTANCE, 1000, 500.0), 0);
+        assertTrue(s.drainPending().isEmpty());
+        s.resume(1000);
+        List<Announcement> start = s.drainPending();
+        assertEquals(1, start.size());
+        assertEquals(AnnouncementKind.START, start.get(0).kind);
+        // 500 m interval from the plan config must be live after the first resume.
+        long t = 1000;
+        for (int i = 1; i <= 110; i++) {
+            t = 1000 + i * 1000L;
+            s.onLocation(at(i * 5.0, t), t);
+        }
+        List<Announcement> out = s.drainPending();
+        boolean split = false;
+        for (Announcement a : out) if (a.kind == AnnouncementKind.KM_SPLIT) split = true;
+        assertTrue(split);
+    }
+
+    @Test
+    public void finishWhilePausedAfterStartStillSummarizes() {
+        RunSession s = new RunSession();
+        s.prepare(RunConfig.distanceKm(5), 0);
+        s.resume(1000);
+        s.drainPending();
+        for (int i = 1; i <= 5; i++) s.onLocation(at(i * 10.0, 1000 + i * 1000L), 1000 + i * 1000L);
+        s.pause(6000);
+        s.drainPending();
+        s.finish(8000);
+        List<Announcement> out = s.drainPending();
+        boolean summary = false;
+        for (Announcement a : out) if (a.kind == AnnouncementKind.FINISH_SUMMARY) summary = true;
+        assertTrue(summary);
+        assertTrue(s.snapshot(8000).started);
+    }
+
+    @Test
+    public void pauseAfterStartThenResumeSaysResume() {
+        RunSession s = new RunSession();
+        s.prepare(RunConfig.distanceKm(5), 0);
+        s.resume(1000);
+        s.drainPending();
+        s.pause(5000);
+        List<Announcement> paused = s.drainPending();
+        assertEquals(1, paused.size());
+        assertEquals(AnnouncementKind.PAUSED, paused.get(0).kind);
+        s.resume(9000);
+        List<Announcement> resumed = s.drainPending();
+        assertEquals(1, resumed.size());
+        assertEquals(AnnouncementKind.RESUMED, resumed.get(0).kind);
+    }
+
+    @Test
+    public void finishBeforeStartEmitsNoSummary() {
+        RunSession s = new RunSession();
+        s.prepare(RunConfig.distanceKm(5), 0);
+        s.finish(3000);
+        assertTrue(s.drainPending().isEmpty());
+        RunSnapshot snap = s.snapshot(3000);
+        assertEquals(RunState.FINISHED, snap.state);
+        assertFalse(snap.started);
+    }
+
+    @Test
     public void distanceAccumulatesAndFiltersJumps() {
         RunSession s = new RunSession();
         s.start(RunConfig.distanceKm(5), 1000);

@@ -62,7 +62,8 @@ public final class RunController {
     public void start(RunConfig config, long nowMs) {
         startTimeMs = nowMs;
         endTimeMs = 0;
-        session.start(config, nowMs);
+        // Enter the running screen paused; the first resume() starts the clock.
+        session.prepare(config, nowMs);
         emit(nowMs);
     }
 
@@ -72,7 +73,10 @@ public final class RunController {
     }
 
     public void resume(long nowMs) {
+        boolean wasStarted = session.hasStarted();
         session.resume(nowMs);
+        // The record's start time is the moment the user actually taps 开始.
+        if (!wasStarted && session.hasStarted()) startTimeMs = nowMs;
         emit(nowMs);
     }
 
