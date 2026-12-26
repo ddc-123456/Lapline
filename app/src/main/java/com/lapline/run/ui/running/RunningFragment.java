@@ -47,6 +47,8 @@ public class RunningFragment extends Fragment {
     private boolean hintSlowShown = false;
     private int paceHintToken = 0;
     private int lastSegmentIndex = -1;
+    /** Session id of a FINISHED snapshot already stale when this page opened (left over from the previous run). */
+    private int staleSessionId = -1;
 
     private final RunController.Listener listener = this::render;
 
@@ -64,30 +66,53 @@ public class RunningFragment extends Fragment {
         binding.btnPause.setOnClickListener(v -> {
             RunSnapshot s = controller.snapshot(System.currentTimeMillis());
             boolean paused = s.state == RunState.PAUSED;
+            // First tap in the ready state is "开始", which is the same RESUME action.
             startService(paused ? RunService.ACTION_RESUME : RunService.ACTION_PAUSE);
         });
         binding.btnEnd.setOnClickListener(v -> confirmEnd());
         map = MapViewFactory.create(requireContext(), binding.mapContainer);
         map.setFollow(true);
         map.setInteractive(false);
+        navigated = false;
         lastTrackSize = -1;
         lastHeadLat = Double.NaN;
         lastHeadLng = Double.NaN;
         if (getActivity() != null && AppPrefs.keepScreenOn(requireContext())) {
             getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
-        render(controller.snapshot(System.currentTimeMillis()));
+        RunSnapshot first = controller.snapshot(System.currentTimeMillis());
+        // A FINISHED snapshot here is the previous run; RunService has not handled ACTION_START yet.
+        staleSessionId = first.state == RunState.FINISHED ? first.sessionId : -1;
+        render(first);
         // If the service never started (e.g. session died with the process), go back to setup.
         binding.getRoot().postDelayed(() -> {
             if (binding == null) return;
-            if (controller.snapshot(System.currentTimeMillis()).state == RunState.IDLE
+            RunSnapshot s = controller.snapshot(System.currentTimeMillis());
+            if ((s.state == RunState.IDLE
+                    || (s.state == RunState.FINISHED && s.sessionId == staleSessionId))
                     && getActivity() instanceof MainActivity) {
                 ((MainActivity) getActivity()).showSetup();
             }
         }, 3000);
     }
 
+    /** Back key while on the running page: only the not-yet-started state can leave via the exit dialog. */
+    public void handleBackKey() {
+        RunSnapshot s = controller.snapshot(System.currentTimeMillis());
+        if (s.state == RunState.PAUSED && !s.started) confirmEnd();
+    }
+
     private void confirmEnd() {
+        RunSnapshot s = controller.snapshot(System.currentTimeMillis());
+        if (!s.started) {
+            new AlertDialog.Builder(requireContext())
+                    .setTitle(R.string.running_exit_confirm_title)
+                    .setPositiveButton(R.string.running_exit_confirm_yes, (d, w) ->
+                            startService(RunService.ACTION_FINISH))
+                    .setNegativeButton(R.string.running_exit_confirm_no, null)
+                    .show();
+            return;
+        }
         new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.running_end_confirm_title)
                 .setPositiveButton(R.string.running_end_confirm_yes, (d, w) -> {
@@ -291,9 +316,13 @@ public class RunningFragment extends Fragment {
         if (s.state == RunState.IDLE) return; // service may still be starting; see onViewCreated timeout
 
         if (s.state == RunState.FINISHED && !navigated) {
+            // Right after a previous run ended, the snapshot can still be that run until RunService
+            // handles ACTION_START. Wait for the new session instead of navigating away.
+            if (s.sessionId == staleSessionId) return;
             navigated = true;
             if (getActivity() instanceof MainActivity) {
-                ((MainActivity) getActivity()).showHistory();
+                if (s.started) ((MainActivity) getActivity()).showHistory();
+                else ((MainActivity) getActivity()).showSetup();
             }
             return;
         }
@@ -305,10 +334,18 @@ public class RunningFragment extends Fragment {
         binding.tvCadence.setText(s.cadenceSpm > 0 ? String.valueOf(s.cadenceSpm) : "--");
 
         boolean paused = s.state == RunState.PAUSED;
-        binding.btnPause.setText(paused ? R.string.running_resume : R.string.running_pause);
+        boolean ready = paused && !s.started;
+        if (ready) {
+            binding.btnPause.setText(R.string.running_start);
+        } else {
+            binding.btnPause.setText(paused ? R.string.running_resume : R.string.running_pause);
+        }
         binding.btnPause.setBackgroundResource(paused ? R.drawable.bg_button_teal : R.drawable.bg_button_primary);
         binding.tvPausedHint.setVisibility(paused ? View.VISIBLE : View.GONE);
-        binding.tvGpsHint.setVisibility(s.gpsState == GpsState.SEARCHING && !paused ? View.VISIBLE : View.GONE);
+        if (paused) {
+            binding.tvPausedHint.setText(ready ? R.string.running_ready_hint : R.string.running_paused);
+        }
+        binding.tvGpsHint.setVisibility(s.gpsState == GpsState.SEARCHING && (!paused || ready) ? View.VISIBLE : View.GONE);
 
         // GPS pill
         switch (s.gpsState) {

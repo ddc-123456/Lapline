@@ -5,6 +5,10 @@ import java.util.List;
 
 public final class RunSnapshot {
     public final RunState state;
+    /** False while the running screen is paused before the run has actually started. */
+    public final boolean started;
+    /** Increments for every new run; lets the UI tell a stale finished snapshot from a fresh session. */
+    public final int sessionId;
     public final long elapsedMs;
     public final double distanceM;
     public final double currentPaceSecPerKm;
@@ -59,7 +63,7 @@ public final class RunSnapshot {
         this(state, elapsedMs, distanceM, currentPaceSecPerKm, avgPaceSecPerKm, currentSpeedMps,
                 cadenceSpm, avgCadenceSpm, maxCadenceSpm, totalSteps, goalType, goalValue,
                 progress, remaining, goalAchieved, gpsState, lastLat, lastLng, track, splits,
-                0, 1, -1, null);
+                0, 1, -1, null, null, true);
     }
 
     public RunSnapshot(
@@ -90,7 +94,7 @@ public final class RunSnapshot {
         this(state, elapsedMs, distanceM, currentPaceSecPerKm, avgPaceSecPerKm, currentSpeedMps,
                 cadenceSpm, avgCadenceSpm, maxCadenceSpm, totalSteps, goalType, goalValue,
                 progress, remaining, goalAchieved, gpsState, lastLat, lastLng, track, splits,
-                segmentIndex, segmentCount, segmentTargetPaceSecPerKm, planName, null);
+                segmentIndex, segmentCount, segmentTargetPaceSecPerKm, planName, null, true);
     }
 
     public RunSnapshot(
@@ -119,7 +123,76 @@ public final class RunSnapshot {
             double segmentTargetPaceSecPerKm,
             String planName,
             List<PlanSegment> planSegments) {
+        this(state, elapsedMs, distanceM, currentPaceSecPerKm, avgPaceSecPerKm, currentSpeedMps,
+                cadenceSpm, avgCadenceSpm, maxCadenceSpm, totalSteps, goalType, goalValue,
+                progress, remaining, goalAchieved, gpsState, lastLat, lastLng, track, splits,
+                segmentIndex, segmentCount, segmentTargetPaceSecPerKm, planName, planSegments, true);
+    }
+
+    public RunSnapshot(
+            RunState state,
+            long elapsedMs,
+            double distanceM,
+            double currentPaceSecPerKm,
+            double avgPaceSecPerKm,
+            float currentSpeedMps,
+            int cadenceSpm,
+            int avgCadenceSpm,
+            int maxCadenceSpm,
+            int totalSteps,
+            TargetType goalType,
+            double goalValue,
+            float progress,
+            double remaining,
+            boolean goalAchieved,
+            GpsState gpsState,
+            double lastLat,
+            double lastLng,
+            List<TrackPoint> track,
+            List<RunSplit> splits,
+            int segmentIndex,
+            int segmentCount,
+            double segmentTargetPaceSecPerKm,
+            String planName,
+            List<PlanSegment> planSegments,
+            boolean started) {
+        this(state, elapsedMs, distanceM, currentPaceSecPerKm, avgPaceSecPerKm, currentSpeedMps,
+                cadenceSpm, avgCadenceSpm, maxCadenceSpm, totalSteps, goalType, goalValue,
+                progress, remaining, goalAchieved, gpsState, lastLat, lastLng, track, splits,
+                segmentIndex, segmentCount, segmentTargetPaceSecPerKm, planName, planSegments, started, 0);
+    }
+
+    public RunSnapshot(
+            RunState state,
+            long elapsedMs,
+            double distanceM,
+            double currentPaceSecPerKm,
+            double avgPaceSecPerKm,
+            float currentSpeedMps,
+            int cadenceSpm,
+            int avgCadenceSpm,
+            int maxCadenceSpm,
+            int totalSteps,
+            TargetType goalType,
+            double goalValue,
+            float progress,
+            double remaining,
+            boolean goalAchieved,
+            GpsState gpsState,
+            double lastLat,
+            double lastLng,
+            List<TrackPoint> track,
+            List<RunSplit> splits,
+            int segmentIndex,
+            int segmentCount,
+            double segmentTargetPaceSecPerKm,
+            String planName,
+            List<PlanSegment> planSegments,
+            boolean started,
+            int sessionId) {
         this.state = state;
+        this.started = started;
+        this.sessionId = sessionId;
         this.elapsedMs = elapsedMs;
         this.distanceM = distanceM;
         this.currentPaceSecPerKm = currentPaceSecPerKm;

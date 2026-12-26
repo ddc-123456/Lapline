@@ -327,9 +327,9 @@
                     android:layout_width="0dp"
                     android:layout_height="@dimen/button_height"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_button_primary"
+                    android:background="@drawable/bg_button_teal"
                     android:gravity="center"
-                    android:text="@string/running_pause"
+                    android:text="@string/running_start"
                     android:textColor="@color/white"
                     android:textSize="16sp"
                     android:textStyle="bold" />

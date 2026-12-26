@@ -47,6 +47,11 @@
     <string name="running_label_cadence">步频</string>
     <string name="running_pause">暂停</string>
     <string name="running_resume">继续</string>
+    <string name="running_start">开始</string>
+    <string name="running_ready_hint">准备好了，点开始出发</string>
+    <string name="running_exit_confirm_title">还没开始跑步，确定退出？</string>
+    <string name="running_exit_confirm_yes">退出</string>
+    <string name="running_exit_confirm_no">再等等</string>
     <string name="running_end">结束</string>
     <string name="running_end_confirm_title">确定结束本次跑步？</string>
     <string name="running_end_confirm_yes">结束并保存</string>

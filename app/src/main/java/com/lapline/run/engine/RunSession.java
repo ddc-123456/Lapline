@@ -9,8 +9,15 @@ import java.util.List;
  * Outputs: immutable RunSnapshot and Announcement lists.
  */
 public final class RunSession {
+    private static final java.util.concurrent.atomic.AtomicInteger SESSION_SEQ =
+            new java.util.concurrent.atomic.AtomicInteger();
+
     private RunConfig config;
     private RunState state = RunState.IDLE;
+    /** False while the running screen is still in its paused pre-start state. */
+    private boolean started;
+    /** Increments for every new run so the UI can tell a fresh session from a finished one. */
+    private int sessionId;
     private final List<TrackPoint> track = new ArrayList<>();
     private final List<RunSplit> splits = new ArrayList<>();
     private double distanceM;
@@ -34,14 +41,39 @@ public final class RunSession {
     private final List<Announcement> pending = new ArrayList<>();
 
     public synchronized void start(RunConfig config, long nowMs) {
-        this.config = config;
+        reset(config, nowMs);
+        this.sessionId = SESSION_SEQ.incrementAndGet();
+        this.started = true;
         this.state = RunState.RUNNING;
+        this.segmentStartMs = nowMs;
+        this.pending.add(announcer.onStart(config));
+    }
+
+    /**
+     * Enters the running screen in a paused, not-yet-started state. Time, distance and
+     * announcements stay at zero until the first {@link #resume(long)} starts the run.
+     */
+    public synchronized void prepare(RunConfig config, long nowMs) {
+        reset(config, nowMs);
+        this.sessionId = SESSION_SEQ.incrementAndGet();
+        this.started = false;
+        this.state = RunState.PAUSED;
+        this.segmentStartMs = -1;
+    }
+
+    public synchronized boolean hasStarted() {
+        return started;
+    }
+
+    private void reset(RunConfig config, long nowMs) {
+        this.config = config;
+        this.started = false;
         this.track.clear();
         this.splits.clear();
         this.distanceM = 0;
         this.lastValid = null;
         this.elapsedRunMs = 0;
-        this.segmentStartMs = nowMs;
+        this.segmentStartMs = -1;
         this.lastFixWallMs = -1;
         this.gpsState = GpsState.SEARCHING;
         this.lastPace = -1;
@@ -56,7 +88,6 @@ public final class RunSession {
         this.maxCadence = 0;
         this.announcer.reset();
         this.pending.clear();
-        this.pending.add(announcer.onStart(config));
     }
 
     public synchronized void pause(long nowMs) {
@@ -77,11 +108,22 @@ public final class RunSession {
         cadenceTracker.resetWindow(nowMs);
         // Do not treat the paused interval as "no GPS fix" once running again.
         lastFixWallMs = nowMs;
-        pending.add(announcer.onResume());
+        if (!started) {
+            started = true;
+            pending.add(announcer.onStart(config));
+        } else {
+            pending.add(announcer.onResume());
+        }
     }
 
     public synchronized void finish(long nowMs) {
         if (state == RunState.FINISHED || state == RunState.IDLE) return;
+        if (!started) {
+            // Left the ready screen without ever starting: no summary, no record.
+            pending.clear();
+            state = RunState.FINISHED;
+            return;
+        }
         if (state == RunState.RUNNING) {
             elapsedRunMs += Math.max(0, nowMs - segmentStartMs);
             segmentStartMs = -1;
@@ -93,7 +135,16 @@ public final class RunSession {
 
     /** Called when the location provider delivers a fix, even if it gets filtered out. */
     public synchronized void onLocation(TrackPoint point, long nowMs) {
-        if (state != RunState.RUNNING || point == null) return;
+        if (point == null) return;
+        if (state == RunState.PAUSED && !started) {
+            // Ready screen: let GPS lock and the map show the current position, without recording anything.
+            if (DistanceFilter.acceptAccuracy(point)) {
+                if (gpsState != GpsState.OK) gpsState = GpsState.OK;
+                lastValid = point;
+            }
+            return;
+        }
+        if (state != RunState.RUNNING) return;
         if (gpsState != GpsState.OK) gpsState = GpsState.OK;
         lastFixWallMs = nowMs;
         if (!DistanceFilter.acceptAccuracy(point)) return;
@@ -196,7 +247,7 @@ public final class RunSession {
                 progress, remaining, goalAchieved, gpsState,
                 lat, lng,
                 new ArrayList<>(track), new ArrayList<>(splits),
-                segIndex, segCount, segPace, planName, segs);
+                segIndex, segCount, segPace, planName, segs, started, sessionId);
     }
 
     /** 0-based index of the plan segment containing the current progress. */
